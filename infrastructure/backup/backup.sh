@@ -4,7 +4,7 @@
 set -eu
 while true; do
   stamp=$(date +%Y%m%d-%H%M%S)
-  for db in auth_db catalog_db order_db payment_db notification_db; do
+  for db in auth_db catalog_db order_db payment_db notification_db tryon_db; do
     pg_dump --no-owner "$db" | gzip > "/backups/$db-$stamp.sql.gz"
   done
   find /backups -name '*.sql.gz' -mtime +"${BACKUP_KEEP_DAYS:-14}" -delete
