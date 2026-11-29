@@ -1,0 +1,45 @@
+server:
+  port: ${TRYON_SERVICE_PORT:8086}
+
+spring:
+  application:
+    name: tryon-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${TRYON_DB_NAME:tryon_db}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:8}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      # Only the finished try-on picture is uploaded (the camera video never leaves the browser).
+      max-file-size: 3MB
+      max-request-size: 4MB
+
+app:
+  security:
+    internal-token: ${INTERNAL_API_TOKEN}
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://catalog-service:8082}
+
+server.error.include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.cronos.tryon: INFO
