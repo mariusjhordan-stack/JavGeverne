@@ -1,0 +1,24 @@
+{
+  "name": "cronos-web-assets",
+  "private": true,
+  "type": "module",
+  "description": "Stylesheet and browser scripts of the Thymeleaf storefront. Built by Maven (frontend-maven-plugin).",
+  "scripts": {
+    "build": "node src/main/js/build/gen-icons.mjs && npm run css && npm run js && node src/main/js/build/copy-mediapipe.mjs",
+    "css": "tailwindcss -i src/main/css/site.css -o target/classes/static/assets/site.css --minify",
+    "js": "esbuild src/main/js/site.js src/main/js/tryon/watch3d.js src/main/js/tryon/tryon.js src/main/js/google.js src/main/js/advisor.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=target/classes/static/assets/js --entry-names=[name] --chunk-names=chunks/[name]-[hash]",
+    "watch:css": "tailwindcss -i src/main/css/site.css -o target/classes/static/assets/site.css --watch"
+  },
+  "dependencies": {
+    "@mediapipe/hands": "^0.4.1675469240",
+    "firebase": "^13.4.0",
+    "lucide": "^1.82.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.82.0",
+    "tailwindcss": "^4.3.5"
+  }
+}
