@@ -31,6 +31,9 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    @Column(name = "google_subject", unique = true, length = 128)
+    private String googleSubject;
+
     @Column(length = 40)
     private String phone;
 
@@ -73,6 +76,8 @@ public class User {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
+    public String getGoogleSubject() { return googleSubject; }
+    public void setGoogleSubject(String googleSubject) { this.googleSubject = googleSubject; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
     public boolean isEnabled() { return enabled; }

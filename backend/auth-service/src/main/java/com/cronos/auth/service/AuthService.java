@@ -10,6 +10,7 @@ import com.cronos.auth.entity.User;
 import com.cronos.auth.repository.AddressRepository;
 import com.cronos.auth.repository.RefreshTokenRepository;
 import com.cronos.auth.repository.UserRepository;
+import com.cronos.auth.security.GoogleTokenVerifier;
 import com.cronos.auth.security.JwtService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -69,6 +70,32 @@ public class AuthService {
         User user = userRepository.findByEmail(email).orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
         refreshTokens.deleteExpired(LocalDateTime.now());
         return issueTokens(user);
+    }
+
+    /** A password account is never taken over by e-mail match: anyone could have registered that address beforehand. */
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleTokenVerifier.Identity identity) {
+        User user = userRepository.findByGoogleSubject(identity.subject()).orElse(null);
+        if (user == null) {
+            if (userRepository.existsByEmail(identity.email())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This email already has an account. Sign in with your password.");
+            }
+            String name = identity.name() == null || identity.name().isBlank() ? identity.email().split("@")[0] : identity.name().trim();
+            String[] parts = name.split("\\s+", 2);
+            user = new User(identity.email(), passwordEncoder.encode(UUID.randomUUID().toString()), limit(parts[0]),
+                    parts.length > 1 ? limit(parts[1]) : "", Role.USER);
+            user.setGoogleSubject(identity.subject());
+            user = userRepository.save(user);
+        }
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid Google sign-in");
+        }
+        refreshTokens.deleteExpired(LocalDateTime.now());
+        return issueTokens(user);
+    }
+
+    private static String limit(String text) {
+        return text.length() > 100 ? text.substring(0, 100) : text;
     }
 
     /** Single-use rotation. Presenting a token that was already exchanged revokes the whole session family. */
