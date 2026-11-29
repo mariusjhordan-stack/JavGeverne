@@ -43,6 +43,9 @@ public class Order {
     @Column(name = "shipping_address", columnDefinition = "TEXT")
     private String shippingAddress;
 
+    @Column(name = "email_language", nullable = false, length = 2)
+    private String emailLanguage = "en";
+
     @Column(name = "payment_id")
     private String paymentId;
 
@@ -113,6 +116,8 @@ public class Order {
     public void setCurrency(String currency) { this.currency = currency; }
     public String getShippingAddress() { return shippingAddress; }
     public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
+    public String getEmailLanguage() { return emailLanguage; }
+    public void setEmailLanguage(String emailLanguage) { this.emailLanguage = emailLanguage; }
     public String getPaymentId() { return paymentId; }
     public void setPaymentId(String paymentId) { this.paymentId = paymentId; }
     public String getPaymentStatus() { return paymentStatus; }
