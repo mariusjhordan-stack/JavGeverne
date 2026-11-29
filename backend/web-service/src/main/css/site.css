@@ -1,0 +1,322 @@
+@import "tailwindcss";
+@source "../resources/templates";
+@source "../js";
+@source "../java";
+
+/*
+ * "Haute horlogerie" theme: ivory paper, warm black and champagne gold, with motifs taken from the watch itself:
+ * guilloché engraving, the minute track, Roman hour numerals and Clous de Paris.
+ */
+@theme {
+  --color-gold: #c3a067;
+  --color-gold-light: #dcc394;
+  --color-gold-dark: #8a6a3b;
+  --color-navy: #1b1814;
+  --color-navy-light: #2a251f;
+  --color-ink: #100e0b;
+  --color-charcoal: #2b2620;
+  --color-cream: #efe8db;
+  --color-cream-dark: #e2d8c6;
+  --color-bone: #f7f3ec;
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-sans: 'Jost', 'Futura', 'Avenir Next', system-ui, sans-serif;
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    color: var(--color-charcoal);
+    background-color: var(--color-bone);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'kern', 'liga';
+    margin: 0;
+  }
+  /* A whisper of paper grain on the ivory, so large areas do not look like flat screen colour. */
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  #root { position: relative; z-index: 1; }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
+  ::selection { background: var(--color-gold); color: var(--color-ink); }
+}
+
+@layer components {
+  .eyebrow { font-size: 0.66rem; font-weight: 500; letter-spacing: 0.34em; text-transform: uppercase; color: var(--color-gold-dark); }
+  .eyebrow-light { color: var(--color-gold); }
+  .display { font-family: var(--font-serif); font-weight: 300; line-height: 0.96; letter-spacing: -0.025em; }
+  .display em { font-style: italic; font-weight: 300; }
+  .tabular { font-variant-numeric: tabular-nums lining-nums; }
+  .btn-line {
+    display: inline-flex; align-items: center; gap: 0.75rem; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
+    padding-bottom: 0.5rem; background: linear-gradient(currentColor, currentColor) left bottom / 100% 1px no-repeat;
+    transition: gap 0.5s var(--ease-lux), color 0.3s, background-size 0.6s var(--ease-lux);
+  }
+  .btn-line:hover { gap: 1.25rem; color: var(--color-gold-dark); background-size: 40% 1px; }
+  /* Solid button with an inner hairline frame, like the inner bezel of a case. */
+  .btn-solid {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; font-size: 0.7rem; font-weight: 500;
+    letter-spacing: 0.26em; text-transform: uppercase; padding: 1.05rem 2.4rem; background: var(--color-ink); color: #f7f3ec;
+    transition: background 0.4s var(--ease-lux), color 0.4s, box-shadow 0.4s;
+  }
+  .btn-solid::after { content: ''; position: absolute; inset: 4px; border: 1px solid rgba(195, 160, 103, 0.35); pointer-events: none; transition: inset 0.5s var(--ease-lux), border-color 0.4s; }
+  .btn-solid:hover { background: #1f1b16; }
+  .btn-solid:hover::after { inset: 6px; border-color: rgba(195, 160, 103, 0.8); }
+  .btn-solid:disabled { opacity: 0.55; }
+  .btn-gold { background: linear-gradient(135deg, #d6bb88 0%, #c3a067 45%, #a9874f 100%); color: var(--color-ink); }
+  .btn-gold::after { border-color: rgba(16, 14, 11, 0.25); }
+  .btn-gold:hover { background: linear-gradient(135deg, #e2cb9e 0%, #cdaa71 45%, #b18f57 100%); }
+  .btn-gold:hover::after { border-color: rgba(16, 14, 11, 0.5); }
+  .photo { position: relative; overflow: hidden; background: var(--color-cream); }
+  .photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.6s var(--ease-lux); }
+  .photo:hover img { transform: scale(1.035); }
+  .photo-empty { background: linear-gradient(135deg, var(--color-cream) 0%, var(--color-cream-dark) 100%); }
+  .hairline { border-color: rgba(43, 38, 32, 0.13); }
+
+  /* Minute track: 60 ticks, every fifth one longer. Used as a ruler between sections. */
+  .minute-track {
+    height: 9px; color: var(--color-gold-dark); opacity: 0.55;
+    background:
+      repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 100%) left bottom / calc(100% / 12) 9px repeat-x,
+      repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 100%) left bottom / calc(100% / 60) 4px repeat-x;
+  }
+  .minute-track-light { color: var(--color-gold); opacity: 0.4; }
+
+  /* Sunburst guilloché: fine rays turning around a centre, as on a brushed dial. */
+  .guilloche {
+    background-color: var(--color-ink);
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(195, 160, 103, 0.10) 0%, transparent 62%),
+      repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, 0.022) 0deg 0.6deg, transparent 0.6deg 1.8deg),
+      repeating-radial-gradient(circle at 50% 50%, rgba(195, 160, 103, 0.035) 0 1px, transparent 1px 7px);
+  }
+  /* Clous de Paris: the pyramid hobnail pattern of dress-watch dials. */
+  .clous {
+    background-color: var(--color-ink);
+    background-image:
+      linear-gradient(45deg, rgba(255, 255, 255, 0.028) 25%, transparent 25% 75%, rgba(255, 255, 255, 0.028) 75%),
+      linear-gradient(-45deg, rgba(0, 0, 0, 0.35) 25%, transparent 25% 75%, rgba(0, 0, 0, 0.35) 75%);
+    background-size: 14px 14px;
+  }
+  /* Ivory spotlight behind a product, like a watch photographed on a light table. */
+  .spotlight { background: radial-gradient(ellipse 70% 60% at 50% 42%, #fffdf8 0%, #f1eadd 62%, #e6dccb 100%); }
+
+  /* Watchmaker's loupe over the product photograph: a gold-rimmed lens with a faint reticle. */
+  .loupe {
+    position: absolute; left: 0; top: 0; width: 176px; height: 176px; border-radius: 9999px; pointer-events: none; opacity: 0; z-index: 2;
+    background-color: #fbf7ef; background-repeat: no-repeat; background-blend-mode: multiply;
+    box-shadow: 0 0 0 1px rgba(16, 14, 11, 0.5), 0 0 0 5px #c3a067, 0 0 0 6px rgba(16, 14, 11, 0.35), 0 18px 40px rgba(16, 14, 11, 0.35), inset 0 0 30px rgba(16, 14, 11, 0.18);
+    transition: opacity 0.3s;
+  }
+  .loupe::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(rgba(138, 106, 59, 0.35), rgba(138, 106, 59, 0.35)) center / 14px 1px no-repeat,
+      linear-gradient(rgba(138, 106, 59, 0.35), rgba(138, 106, 59, 0.35)) center / 1px 14px no-repeat,
+      radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.35), transparent 38%);
+  }
+
+  /* Thin double frame with corner marks, used around featured content. */
+  .frame { position: relative; }
+  .frame::before { content: ''; position: absolute; inset: -10px; border: 1px solid rgba(138, 106, 59, 0.28); pointer-events: none; }
+  .numeral { font-family: var(--font-serif); font-style: italic; font-weight: 300; color: var(--color-gold-dark); }
+}
+
+/* Reveal on scroll: content is visible by default; motion only applies when scripting + motion are allowed. */
+.reveal { transition: opacity 1.1s var(--ease-lux), transform 1.1s var(--ease-lux); }
+.js-motion .reveal:not(.is-visible) { opacity: 0; transform: translateY(28px); }
+.js-motion .reveal-fade:not(.is-visible) { opacity: 0; transform: none; }
+.js-motion .reveal-left:not(.is-visible) { opacity: 0; transform: translateX(-36px); }
+.reveal[data-delay="1"] { transition-delay: 0.12s; }
+.reveal[data-delay="2"] { transition-delay: 0.24s; }
+.reveal[data-delay="3"] { transition-delay: 0.36s; }
+
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: page-in 0.7s var(--ease-lux) both; }
+
+@keyframes slow-zoom { from { transform: scale(1.0); } to { transform: scale(1.08); } }
+.hero-zoom { animation: slow-zoom 22s ease-out both; }
+
+/* Home dial: the engraved bezel turns once every four minutes; the dial rises in on arrival. */
+@keyframes bezel-turn { to { transform: rotate(360deg); } }
+/* With view-box, 0 0 is the user-space origin, which is the centre of the dial's viewBox. */
+.dial-bezel { transform-box: view-box; transform-origin: 0 0; animation: bezel-turn 240s linear infinite; }
+@keyframes dial-in { from { opacity: 0; transform: scale(0.94) rotate(-6deg); } to { opacity: 1; transform: none; } }
+.dial-in { animation: dial-in 1.8s var(--ease-lux) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.rise-in { animation: rise-in 1.2s var(--ease-lux) both; }
+.rise-in-1 { animation-delay: 0.15s; }
+.rise-in-2 { animation-delay: 0.3s; }
+.rise-in-3 { animation-delay: 0.45s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  .js-motion .reveal:not(.is-visible) { opacity: 1 !important; transform: none !important; }
+}
+
+/* Scroll-driven watch story: the tall track is only needed when motion is allowed. */
+.watch-story { height: 420vh; }
+@media (prefers-reduced-motion: reduce) { .watch-story { height: 100svh; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .advisor-panel { animation: advisor-in 0.35s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: bottom right; }
+  .advisor-dots i { animation: advisor-dot 1.1s ease-in-out infinite; }
+}
+.advisor-dots { display: inline-flex; gap: 4px; }
+.advisor-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-gold-dark); }
+.advisor-dots i:nth-child(2) { animation-delay: 0.15s; }
+.advisor-dots i:nth-child(3) { animation-delay: 0.3s; }
+/* Advisor: the customer's words on an ink plaque with an inner hairline; a fluted gold crown sends them. */
+.advisor-you { position: relative; }
+.advisor-you::after { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(195, 160, 103, 0.3); pointer-events: none; }
+.advisor-crown { background: repeating-conic-gradient(from 0deg, #dcc394 0deg 7deg, #a9874f 7deg 15deg); box-shadow: inset 0 0 0 3px #c3a067, 0 4px 14px rgba(138, 106, 59, 0.35); }
+.advisor-crown svg { background: #dcc394; border-radius: 9999px; padding: 4px; width: 26px; height: 26px; }
+@keyframes balance-swing { from { transform: rotate(-220deg); } to { transform: rotate(220deg); } }
+.balance-wheel { animation: balance-swing 0.5s ease-in-out infinite alternate; }
+@keyframes advisor-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+@keyframes advisor-dot { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+
+/* Sheen: a band of light crosses the button on hover, like light running along a polished bevel. */
+.btn-solid { overflow: hidden; isolation: isolate; --sheen: rgba(255, 248, 230, 0.16); }
+.btn-gold { --sheen: rgba(255, 250, 236, 0.62); }
+.btn-solid::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, var(--sheen) 50%, transparent 100%);
+  transform: skewX(-18deg); transition: left 1s var(--ease-lux);
+}
+.btn-solid:hover::before, .btn-solid:focus-visible::before { left: 125%; }
+
+/* Gilded lettering: polished gold that catches the light slowly, for one line of the hero. */
+.gilded {
+  background: linear-gradient(100deg, #9c7b45 0%, #d6bb88 20%, #f6e9c8 30%, #c3a067 42%, #a9874f 58%, #e2cb9e 76%, #9c7b45 100%);
+  background-size: 260% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding-right: 0.12em; margin-right: -0.12em;
+}
+@media (prefers-reduced-motion: no-preference) { .gilded { animation: gild 10s ease-in-out infinite alternate; } }
+@keyframes gild { to { background-position: 0% 0; } }
+
+/* The maisons as a slow ribbon under the hero; it stops under the pointer or the keyboard. */
+.marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.marquee-track { display: flex; width: max-content; }
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-track { animation: marquee 80s linear infinite; }
+  .marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) { .marquee { overflow-x: auto; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* The house signature, engraved in outline across the foot of every page. */
+.footer-signature {
+  font-family: var(--font-serif); font-weight: 300; font-size: clamp(3.6rem, 15vw, 14rem); line-height: 0.9;
+  letter-spacing: 0.14em; padding-left: 0.14em; white-space: nowrap; user-select: none;
+  color: transparent; -webkit-text-stroke: 1px rgba(195, 160, 103, 0.42);
+  background:
+    linear-gradient(100deg, transparent 38%, rgba(246, 233, 200, 0.5) 50%, transparent 62%) 160% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, rgba(220, 195, 148, 0.2) 0%, rgba(195, 160, 103, 0.04) 85%);
+  -webkit-background-clip: text; background-clip: text;
+}
+
+/* Language and currency menu: drops in, its entries follow one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-in { animation: menu-in 0.45s var(--ease-lux) both; transform-origin: top right; }
+  .menu-in .menu-item { animation: rise-in 0.6s var(--ease-lux) both; animation-delay: calc(var(--i, 0) * 35ms + 80ms); }
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+.coin-on { background: radial-gradient(circle at 35% 30%, #f1e1bb 0%, #d6bb88 40%, #a9874f 100%); box-shadow: 0 0 0 1px #c3a067, 0 0 0 4px rgba(195, 160, 103, 0.18), inset 0 0 0 3px rgba(255, 255, 255, 0.25); }
+
+/* ---------- Movement: everything below only moves when the visitor allows motion. ---------- */
+
+/* Display headings rise out of an invisible hairline as their section arrives; the small rule of a
+   section mark and the minute tracks draw themselves from the left. */
+.js-motion .reveal .display {
+  clip-path: inset(-0.25em -0.35em -0.35em -0.35em);
+  transition: clip-path 1.5s var(--ease-lux) 0.12s, transform 1.5s var(--ease-lux) 0.12s;
+}
+.js-motion .reveal:not(.is-visible) .display { clip-path: inset(100% -0.35em -0.35em -0.35em); transform: translateY(0.35em); }
+.js-motion .reveal .section-line, .js-motion .reveal .minute-track { transform-origin: left; transition: transform 1.4s var(--ease-lux) 0.35s; }
+.js-motion .reveal:not(.is-visible) .section-line, .js-motion .reveal:not(.is-visible) .minute-track { transform: scaleX(0); }
+
+/* Photographs are unveiled from the bottom like a curtain being drawn, and settle as they open. */
+.js-motion .reveal .photo { clip-path: inset(0 0 0 0); transition: clip-path 1.6s var(--ease-lux) 0.1s; }
+.js-motion .reveal:not(.is-visible) .photo { clip-path: inset(100% 0 0 0); }
+.js-motion .reveal:not(.is-visible) .photo:not(.photo-parallax) img { transform: scale(1.12); }
+.photo-parallax img { transition: none; will-change: transform; transform: scale(1.12); }
+
+/* Hero title: each line slides up out of its own mask. Padding leaves room for accents and italics. */
+.line-mask { display: block; overflow: hidden; padding: 0.08em 0.18em 0.12em 0; margin: -0.08em -0.18em -0.12em 0; }
+.line-mask-in { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .line-mask-in { animation: line-up 1.5s var(--ease-lux) 0.2s both; }
+  .line-mask-2 { animation-delay: 0.42s; }
+}
+@keyframes line-up { from { transform: translateY(108%) rotate(2deg); } to { transform: none; } }
+
+/* A pool of warm light that drifts across the hero guilloché. */
+.hero-glint {
+  position: absolute; inset: -20%; pointer-events: none;
+  background: radial-gradient(32% 30% at 32% 42%, rgba(214, 187, 136, 0.13), transparent 70%),
+              radial-gradient(26% 24% at 74% 62%, rgba(214, 187, 136, 0.08), transparent 70%);
+}
+@media (prefers-reduced-motion: no-preference) { .hero-glint { animation: glint-drift 28s ease-in-out infinite alternate; } }
+@keyframes glint-drift { from { transform: translate3d(-5%, -3%, 0); } to { transform: translate3d(7%, 5%, 0); } }
+
+/* The house seal turns once every minute and a half. */
+.seal-ring { transform-box: view-box; transform-origin: 60px 60px; }
+@media (prefers-reduced-motion: no-preference) { .seal-ring { animation: bezel-turn 90s linear infinite; } }
+
+/* The loupe that follows the mouse (LuxCursor). */
+.lux-cursor { position: fixed; left: 0; top: 0; z-index: 70; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
+.lux-cursor.is-on { opacity: 1; }
+.lux-cursor.is-text { opacity: 0; }
+.lux-cursor::before {
+  content: ''; position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 9999px;
+  border: 1px solid rgba(195, 160, 103, 0.75);
+  transition: transform 0.55s var(--ease-lux), background-color 0.5s ease, border-color 0.5s ease;
+}
+.lux-cursor.is-hot::before { transform: scale(1.55); background-color: rgba(195, 160, 103, 0.12); border-color: #c3a067; }
+.lux-cursor.is-label::before { transform: scale(2.7); background-color: rgba(16, 14, 11, 0.86); border-color: rgba(195, 160, 103, 0.85); }
+.lux-cursor.is-down::before { transform: scale(0.82); }
+.lux-cursor.is-hot.is-down::before { transform: scale(1.3); }
+.lux-cursor span {
+  position: absolute; left: 0; top: 0; padding-left: 0.26em; white-space: nowrap;
+  font-size: 0.55rem; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: #e2cb9e;
+  opacity: 0; transform: translate(-50%, -50%) scale(0.6); transition: opacity 0.35s ease, transform 0.55s var(--ease-lux);
+}
+.lux-cursor.is-label span { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* The advisor's launcher breathes: a gold ring leaves it every few seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  .advisor-launcher::after {
+    content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 1px solid rgba(195, 160, 103, 0.8); pointer-events: none;
+    animation: launcher-ring 5s var(--ease-lux) 2s infinite;
+  }
+}
+@keyframes launcher-ring { 0% { opacity: 0.75; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(1.12, 1.35); } }
+
+/* A band of light crosses the engraved signature in the footer now and then. */
+@media (prefers-reduced-motion: no-preference) { .footer-signature { animation: signature-sheen 11s var(--ease-lux) 1s infinite; } }
+@keyframes signature-sheen { 0% { background-position: 160% 0, 0 0; } 55%, 100% { background-position: -60% 0, 0 0; } }
+
+/* Phones: text fields at 16px so iOS Safari doesn't zoom the page when one gets focus.
+   Outside any layer on purpose, so it wins over the text-sm / text-xs utilities. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+}
+
+/* Notices in the corner after an action (what the sonner toaster drew in the React app). */
+.toaster { position: fixed; top: 1rem; right: 1rem; z-index: 80; display: flex; flex-direction: column; gap: 0.6rem; width: min(22rem, calc(100vw - 2rem)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 0.9rem 0.9rem 1rem; background: #fff; color: #100e0b; border: 1px solid rgba(16, 14, 11, 0.1); border-radius: 0.5rem; box-shadow: 0 10px 30px -12px rgba(16, 14, 11, 0.35); font-family: Inter, system-ui, sans-serif; font-size: 0.85rem; line-height: 1.35; animation: toast-in 0.35s var(--ease-lux) both; }
+.toast[data-type="success"] .toast-icon { color: #2f5a33; }
+.toast[data-type="error"] .toast-icon { color: #8b2a1d; }
+.toast[data-type="info"] .toast-icon { color: #26476b; }
+.toast-text { flex: 1; min-width: 0; }
+.toast-close { flex-shrink: 0; width: 32px; height: 24px; border-left: 1px solid rgba(16, 14, 11, 0.1); color: rgba(16, 14, 11, 0.5); display: grid; place-items: center; }
+.toast-close:hover { color: #100e0b; }
+.toast.is-leaving { animation: toast-out 0.25s ease-in both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(12px); } }
