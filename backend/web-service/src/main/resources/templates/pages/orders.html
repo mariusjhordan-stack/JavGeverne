@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/orders :: content})}">
+<body>
+<th:block th:fragment="content">
+<div class="max-w-4xl mx-auto px-6 py-16">
+  <div class="text-center mb-10">
+    <p class="text-gold-dark text-xs tracking-[0.3em] uppercase mb-2" th:text="${t['Your Orders']}"></p>
+    <h1 class="font-serif text-3xl text-[#1a1a2e]" th:text="${t['Order History']}"></h1>
+  </div>
+  <p th:if="${failed}" class="text-center py-20 text-red-600" role="alert" th:text="${t['We could not load your orders. Please try again.']}"></p>
+  <div th:if="${!failed && orders.isEmpty()}" class="text-center py-20">
+    <span th:utext="${@icons.svg('package', 48, 'w-12 h-12 text-gray-300 mx-auto mb-4')}"></span>
+    <p class="text-gray-500 mb-4" th:text="${t['No orders yet.']}"></p>
+    <a href="/collection" class="text-gold-dark hover:underline text-sm" th:text="${t['Browse Collection']}"></a>
+  </div>
+  <div th:if="${!failed && !orders.isEmpty()}" class="space-y-4">
+    <a th:each="order : ${orders}" th:href="@{/orders/{id}(id=${order.id})}" class="block border border-gray-200 hover:border-ink transition-colors p-5" data-testid="order-row">
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-sm text-gray-500 mb-1" th:text="|${t['Order']} ${fmt.shortId(order.id)} · ${fmt.date(order.createdAt)}|"></p>
+          <p class="font-medium text-[#1a1a2e]" th:text="${fmt.moneyExact(order.total, order.currency)}"></p>
+          <p class="text-xs text-gray-500 mt-1" th:text="|${order.items == null ? 0 : order.items.size()} ${t['item(s)']}|"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs px-2 py-1 rounded" th:classappend="${order.status == 'PENDING'} ? 'bg-yellow-100 text-yellow-800' : (${order.status == 'PAYMENT_PENDING'} ? 'bg-orange-100 text-orange-800' : (${order.status == 'PAYMENT_FAILED' || order.status == 'CANCELLED'} ? 'bg-red-100 text-red-800' : (${order.status == 'PAID' || order.status == 'DELIVERED'} ? 'bg-green-100 text-green-800' : (${order.status == 'PROCESSING' || order.status == 'CONFIRMED'} ? 'bg-blue-100 text-blue-800' : (${order.status == 'SHIPPED'} ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800')))))"
+                th:text="${t[fmt.statusLabel(order.status)]}"></span>
+          <span th:utext="${@icons.svg('chevron-right', 18, 'text-gray-400')}"></span>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

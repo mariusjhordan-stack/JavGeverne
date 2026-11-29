@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/register :: content})}">
+<body>
+<th:block th:fragment="content">
+<div class="min-h-screen bg-cream flex items-center justify-center px-6 py-12">
+  <div class="w-full max-w-md bg-white p-10 shadow-sm">
+    <div class="text-center mb-8">
+      <span th:utext="${@icons.svg('clock', 32, 'text-gold mx-auto mb-3', 1)}"></span>
+      <h1 class="font-serif text-3xl text-navy" th:text="${t['Create Account']}"></h1>
+      <p class="text-sm text-gray-500 mt-1" th:text="${t['Join the Cronos Geneve community']}"></p>
+    </div>
+
+    <div th:if="${error != null}" class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6" role="alert" th:text="${error}"></div>
+    <div th:if="${error == null}" hidden class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6" role="alert" data-google-error></div>
+
+    <th:block th:replace="~{fragments :: googleButton('/')}"></th:block>
+    <p class="flex items-center gap-4 my-6 text-sm text-gray-500"><span class="h-px flex-1 bg-gray-200"></span><span th:text="${t['or with your email']}"></span><span class="h-px flex-1 bg-gray-200"></span></p>
+
+    <form method="post" action="/register" class="space-y-5" data-busy-form>
+      <input type="hidden" name="_csrf" th:value="${csrf}">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label for="register-firstName" class="block text-sm text-gray-600 mb-1" th:text="${t['First Name']}">First Name</label>
+          <input id="register-firstName" name="firstName" type="text" required th:value="${form['firstName']}" autocomplete="given-name"
+                 class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" placeholder="John">
+        </div>
+        <div>
+          <label for="register-lastName" class="block text-sm text-gray-600 mb-1" th:text="${t['Last Name']}">Last Name</label>
+          <input id="register-lastName" name="lastName" type="text" required th:value="${form['lastName']}" autocomplete="family-name"
+                 class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" placeholder="Doe">
+        </div>
+      </div>
+      <div>
+        <label for="register-email" class="block text-sm text-gray-600 mb-1" th:text="${t['Email']}">Email</label>
+        <input id="register-email" name="email" type="email" required th:value="${form['email']}" autocomplete="email"
+               class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" placeholder="your@email.com">
+      </div>
+      <div>
+        <label for="register-password" class="block text-sm text-gray-600 mb-1" th:text="${t['Password']}">Password</label>
+        <input id="register-password" name="password" type="password" required autocomplete="new-password"
+               class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" th:placeholder="${t['At least 8 characters']}">
+      </div>
+      <div>
+        <label for="register-confirmPassword" class="block text-sm text-gray-600 mb-1" th:text="${t['Confirm Password']}">Confirm Password</label>
+        <input id="register-confirmPassword" name="confirmPassword" type="password" required autocomplete="new-password"
+               class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" th:placeholder="${t['Repeat password']}">
+      </div>
+      <button type="submit" class="w-full flex items-center justify-center gap-2 bg-navy text-white py-3 text-sm uppercase tracking-[0.15em] hover:bg-navy-light transition-colors disabled:opacity-50">
+        <span data-busy hidden class="inline-flex items-center gap-2"><span th:utext="${@icons.svg('loader-2', 16, 'animate-spin')}"></span> <span th:text="${t['Creating...']}"></span></span>
+        <span data-idle th:text="${t['Create Account']}">Create Account</span>
+      </button>
+    </form>
+
+    <p class="text-center text-sm text-gray-500 mt-8">
+      <th:block th:text="${t['Already have an account?']}"></th:block>
+      <a href="/login" class="text-gold hover:underline" th:text="${t['Sign in']}">Sign in</a>
+    </p>
+  </div>
+</div>
+</th:block>
+</body>
+</html>
