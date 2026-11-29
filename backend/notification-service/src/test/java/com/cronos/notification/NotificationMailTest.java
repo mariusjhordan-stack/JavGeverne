@@ -91,13 +91,14 @@ class NotificationMailTest {
     @Test
     void emailIsReallySent_thenFailureIsRecordedHonestly() throws Exception {
         String body = "{\"userId\":\"" + UUID.randomUUID() + "\",\"userEmail\":\"buyer@cronos.test\",\"type\":\"ORDER_CREATED\","
-                + "\"subject\":\"We received your order\",\"body\":\"Thank you for your order.\"}";
+                + "\"subject\":\"We received your order\",\"body\":\"Thank you for your order.\","
+                + "\"htmlBody\":\"<html><body><p>Thank you for your order.</p><img src=\\\"https://example.test/watch.webp\\\" alt=\\\"watch\\\"></body></html>\"}";
         mvc.perform(post("/internal/notifications").header("X-Internal-Token", NotificationApiTest.TOKEN)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SENT")).andExpect(jsonPath("$.sentAt").exists());
         assertThat(delivered).hasSize(1);
         assertThat(delivered.get(0)).contains("Subject: We received your order").contains("To: buyer@cronos.test")
-                .contains("Thank you for your order.");
+                .contains("Thank you for your order.", "Content-Type: text/html", "watch.webp");
 
         rejectRecipients = true;
         mvc.perform(post("/internal/notifications").header("X-Internal-Token", NotificationApiTest.TOKEN)
