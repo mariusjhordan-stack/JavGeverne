@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/inventory :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/inventory :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <div th:replace="~{admin/ui :: heading(${t['Inventory']}, 3, null, ~{})}"></div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
+    <div th:replace="~{admin/ui :: stat(${t['Units in stock']}, ${summary.unitsInStock}, null, null, 1, null, true)}"></div>
+    <div th:replace="~{admin/ui :: stat(${t['Active products']}, ${summary.activeProducts}, ${t['of'] + ' ' + summary.totalProducts}, null, 2, ${activeShare}, false)}"></div>
+    <div th:replace="~{admin/ui :: stat(${t['Low stock']}, ${lowStock.size()}, ${summary.lowStockThreshold + ' ' + t['units or fewer']}, null, 3, ${lowShare}, false)}"></div>
+  </div>
+  <div th:if="${!lowStock.isEmpty()}" class="border-l-2 border-red-800 bg-[#f6dfd8]/50 px-5 py-4 mb-12 text-sm" role="status">
+    <p class="eyebrow !text-red-800 mb-3" th:text="${t['Restock soon']}"></p>
+    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5">
+      <li th:each="p : ${lowStock}" class="flex justify-between gap-4"><span class="text-ink truncate min-w-0" th:text="${p.name}"></span><span class="tabular text-red-800" th:text="|${p.stock} ${t['left']}|"></span></li>
+    </ul>
+  </div>
+  <h2 th:replace="~{admin/ui :: subHeading(${t['Movements']}, '')}"></h2>
+  <div th:replace="~{admin/ui :: table(${ {'When', 'Change', 'Stock after', 'Reason', 'Reference'} }, ~{admin/inventory :: rows}, ${movements.isEmpty() ? 'No movements yet.' : null})}"></div>
+  <div th:replace="~{admin/ui :: pager(${page}, ${totalPages}, '/admin/inventory')}"></div>
+</div>
+
+<th:block th:fragment="rows">
+  <tr th:each="m : ${movements}">
+    <td class="py-3 pr-6" th:text="${fmt.dateTime(m.createdAt)}"></td>
+    <td class="py-3 pr-6 font-serif text-lg" th:classappend="${m.delta < 0} ? 'text-red-800' : 'text-[#2f5a33]'" th:text="${m.delta > 0 ? '+' + m.delta : m.delta}"></td>
+    <td class="py-3 pr-6" th:text="${m.stockAfter}"></td>
+    <td class="py-3 pr-6" th:text="${m.reason == null ? '' : t[#strings.toLowerCase(m.reason)]}"></td>
+    <td class="py-3 text-xs text-charcoal/70" th:text="${m.actor != null ? m.reference + ' · ' + m.actor : m.reference}"></td>
+  </tr>
+</th:block>
+</body>
+</html>

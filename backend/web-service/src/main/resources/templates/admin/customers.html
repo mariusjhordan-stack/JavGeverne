@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/customers :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/customers :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <div th:replace="~{admin/ui :: heading(${t['Customers']}, 6, null, ~{admin/customers :: tools})}"></div>
+  <div th:replace="~{admin/ui :: table(${ {'Customer', 'Role', 'Joined'} }, ~{admin/customers :: rows}, ${data.isEmpty() ? 'No customers.' : null})}"></div>
+  <div th:replace="~{admin/ui :: pager(${page}, ${totalPages}, ${q == '' ? '/admin/customers' : '/admin/customers?q=' + #uris.escapeQueryParam(q)})}"></div>
+</div>
+
+<form th:fragment="tools" method="get" action="/admin/customers" role="search">
+  <input name="q" th:value="${q}" th:aria-label="${t['Search customers']}" th:placeholder="${t['Search']}" data-live-search
+         class="w-full border-0 border-b border-ink/20 bg-transparent px-0.5 py-2.5 text-sm focus:border-gold-dark focus:outline-none transition-colors placeholder:text-charcoal/40 sm:!w-60">
+</form>
+
+<th:block th:fragment="rows">
+  <tr th:each="u : ${data}">
+    <td class="py-3 pr-6">
+      <a th:href="@{/admin/customers/{id}(id=${u.id})}" class="group flex items-center gap-3">
+        <span class="w-9 h-9 shrink-0 rounded-full guilloche text-gold-light font-serif text-sm inline-flex items-center justify-center ring-1 ring-gold/40" aria-hidden="true"
+              th:text="${(u.firstName != null && u.firstName != '' ? u.firstName.substring(0, 1) : '') + (u.lastName != null && u.lastName != '' ? u.lastName.substring(0, 1) : '')}"></span>
+        <span><span class="text-ink group-hover:text-gold-dark" th:text="|${u.firstName} ${u.lastName}|"></span><span class="block text-xs text-charcoal/55" th:text="${u.email}"></span></span>
+      </a>
+    </td>
+    <td class="py-3 pr-6"><span th:replace="~{admin/ui :: pill(${t[#strings.toLowerCase(u.role)]}, ${u.role == 'ADMIN' ? 'amber' : 'gray'}, null)}"></span></td>
+    <td class="py-3" th:text="${fmt.dateTime(u.createdAt)}"></td>
+  </tr>
+</th:block>
+</body>
+</html>

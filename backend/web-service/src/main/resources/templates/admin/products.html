@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/products :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/products :: work})}"></div></th:block>
+
+<div th:fragment="work" th:with="input='w-full border-0 border-b border-ink/20 bg-transparent px-0.5 py-2.5 text-sm focus:border-gold-dark focus:outline-none focus-visible:outline-none transition-colors placeholder:text-charcoal/40',
+                                  label='block text-[0.6rem] font-medium tracking-[0.24em] uppercase text-gold-dark mb-2',
+                                  base=${q == '' ? '/admin/products' : '/admin/products?q=' + #uris.escapeQueryParam(q)}">
+  <div th:replace="~{admin/ui :: heading(${t['Products']}, 2, null, ~{admin/products :: tools})}"></div>
+
+  <form th:if="${editing != null}" method="post" action="/admin/products" class="relative bg-white/70 ring-1 ring-ink/[0.07] p-6 sm:p-8 mb-12 grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-6" th:aria-label="${t['Product form']}" data-busy-form>
+    <input type="hidden" name="_csrf" th:value="${csrf}">
+    <input type="hidden" name="id" th:value="${editing.id}">
+    <span class="absolute inset-[5px] border border-gold-dark/15 pointer-events-none" aria-hidden="true"></span>
+    <p class="md:col-span-3 font-serif text-2xl text-ink -mb-1" th:text="${editing.id == 'new' ? t['New product'] : editing.name}"></p>
+    <div><label for="p-name" th:class="${label}" th:text="${t['Name']}"></label><input id="p-name" name="name" required th:value="${editing.name}" th:class="${input}"></div>
+    <div><label for="p-ref" th:class="${label}" th:text="${t['Reference']}"></label><input id="p-ref" name="referenceNumber" th:value="${editing.referenceNumber}" th:class="${input}"></div>
+    <div><label for="p-price" th:class="${label}" th:text="${t['Price (USD)']}"></label><input id="p-price" name="price" required type="number" min="0.01" step="0.01" th:value="${editing.price}" th:class="${input}"></div>
+    <div><label for="p-brand" th:class="${label}" th:text="${t['Maison']}"></label>
+      <select id="p-brand" name="brandId" required th:class="${input}"><option value="" th:text="${t['Select']}"></option><option th:each="b : ${brands}" th:value="${b.id}" th:selected="${'' + b.id == '' + editing.brandId}" th:text="${b.name}"></option></select></div>
+    <div><label for="p-cat" th:class="${label}" th:text="${t['Family']}"></label>
+      <select id="p-cat" name="categoryId" required th:class="${input}"><option value="" th:text="${t['Select']}"></option><option th:each="c : ${categories}" th:value="${c.id}" th:selected="${'' + c.id == '' + editing.categoryId}" th:text="${t[c.name]}"></option></select></div>
+    <div th:if="${editing.id == 'new'}"><label for="p-stock" th:class="${label}" th:text="${t['Initial stock']}"></label><input id="p-stock" name="stock" type="number" min="0" th:value="${editing.stock}" th:class="${input}"></div>
+    <div th:unless="${editing.id == 'new'}"><label for="p-stock" th:class="${label}" th:text="${t['Stock']}"></label><p id="p-stock" class="py-2.5 text-sm"><th:block th:text="${editing.stock}"></th:block> <span class="text-charcoal/60" th:text="|(${t['use Adjust stock']})|"></span></p></div>
+    <div><label for="p-mov" th:class="${label}" th:text="${t['Movement']}"></label>
+      <select id="p-mov" name="movementType" th:class="${input}">
+        <option th:each="m : ${ {{'AUTOMATIC','Automatic'},{'MANUAL','Manual'},{'QUARTZ','Quartz'}} }" th:value="${m[0]}" th:selected="${editing.movementType == m[0]}" th:text="${t[m[1]]}"></option>
+      </select></div>
+    <div><label for="p-case" th:class="${label}" th:text="${t['Case material']}"></label><input id="p-case" name="caseMaterial" th:value="${editing.caseMaterial}" th:class="${input}"></div>
+    <div><label for="p-dia" th:class="${label}" th:text="${t['Diameter']}"></label><input id="p-dia" name="caseDiameter" th:value="${editing.caseDiameter}" th:class="${input}"></div>
+    <div><label for="p-wr" th:class="${label}" th:text="${t['Water resistance']}"></label><input id="p-wr" name="waterResistance" th:value="${editing.waterResistance}" th:class="${input}"></div>
+    <div><label for="p-dial" th:class="${label}" th:text="${t['Dial']}"></label><input id="p-dial" name="dialColor" th:value="${editing.dialColor}" th:class="${input}"></div>
+    <div><label for="p-img" th:class="${label}" th:text="${t['Main image path']}"></label><input id="p-img" name="imageUrl" placeholder="/images/products/…" th:value="${editing.imageUrl}" th:class="${input}"></div>
+    <div class="md:col-span-3"><label for="p-gal" th:class="${label}" th:text="${t['Gallery paths (one per line)']}"></label><textarea id="p-gal" name="gallery" rows="3" th:class="${input}" th:text="${editing.galleryText}"></textarea></div>
+    <div class="md:col-span-3"><label for="p-desc" th:class="${label}" th:text="${t['Description']}"></label><textarea id="p-desc" name="description" rows="3" th:class="${input}" th:text="${editing.description}"></textarea></div>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="featured" th:checked="${editing.featured == true}" class="accent-gold-dark"> <span th:text="${t['Featured on the home page']}"></span></label>
+    <div class="md:col-span-3 flex items-center gap-6 pt-2">
+      <button type="submit" class="btn-solid"><span data-busy hidden th:text="${t['Saving…']}"></span><span data-idle th:text="${t['Save product']}">Save product</span></button>
+      <a th:href="${base}" class="btn-line text-charcoal/70" th:text="${t['Cancel']}">Cancel</a>
+    </div>
+  </form>
+
+  <div th:replace="~{admin/ui :: table(${ {'Product', 'Price', 'Stock', 'Status', ''} }, ~{admin/products :: rows}, ${data.isEmpty() ? 'No products found.' : null})}"></div>
+  <div th:replace="~{admin/ui :: pager(${page}, ${totalPages}, ${base})}"></div>
+</div>
+
+<div th:fragment="tools" class="flex flex-wrap items-end gap-5">
+  <form method="get" action="/admin/products" role="search">
+    <input name="q" th:value="${q}" th:aria-label="${t['Search products']}" th:placeholder="${t['Search']}" data-live-search
+           class="w-full border-0 border-b border-ink/20 bg-transparent px-0.5 py-2.5 text-sm focus:border-gold-dark focus:outline-none transition-colors placeholder:text-charcoal/40 sm:!w-52">
+  </form>
+  <a href="/admin/products?edit=new" class="btn-solid btn-gold !py-3 !px-6" th:text="|+ ${t['New product']}|">+ New product</a>
+</div>
+
+<th:block th:fragment="rows">
+  <tr th:each="p : ${data}" data-testid="admin-product-row"
+      th:with="back=${'/admin/products?page=' + page + (q == '' ? '' : '&q=' + #uris.escapeQueryParam(q))}">
+    <td class="py-3 pr-6">
+      <div class="flex items-center gap-4">
+        <span class="w-12 h-14 shrink-0 spotlight overflow-hidden ring-1 ring-ink/[0.06]"><img th:if="${p.imageUrl != null && p.imageUrl != ''}" th:src="${p.imageUrl}" alt="" loading="lazy" class="w-full h-full object-cover mix-blend-multiply"></span>
+        <span class="min-w-0"><span class="block text-ink font-serif text-base leading-tight" th:text="${p.name}"></span><span class="block text-xs text-charcoal/55 mt-0.5" th:text="|${p.brandName} · ${p.referenceNumber}|"></span></span>
+      </div>
+    </td>
+    <td class="py-3 pr-6 font-serif text-base text-ink" th:text="${fmt.moneyExact(p.price, p.currency)}"></td>
+    <td class="py-3 pr-6"><th:block th:if="${p.stock <= 3}"><span th:replace="~{admin/ui :: pill(${'' + p.stock}, 'red', null)}"></span></th:block><th:block th:unless="${p.stock <= 3}" th:text="${p.stock}"></th:block></td>
+    <td class="py-3 pr-6"><span th:replace="~{admin/ui :: pill(${p.active == true ? t['Active'] : t['Hidden']}, ${p.active == true ? 'green' : 'gray'}, null)}"></span></td>
+    <td class="py-3 text-right whitespace-nowrap text-[0.6rem] font-medium tracking-[0.2em] uppercase">
+      <div class="inline-flex gap-5 items-center">
+        <a th:href="|${back}&edit=${p.id}|" class="border-b border-ink/25 pb-0.5 hover:text-gold-dark hover:border-gold-dark" th:text="${t['Edit']}">Edit</a>
+        <form method="post" th:action="@{/admin/products/{id}/stock(id=${p.id})}" data-stock-prompt
+              th:data-prompt="|${t['Stock adjustment for']} ${p.name} (${t['current']} ${p.stock}). ${t['Use a negative number to remove units.']}|">
+          <input type="hidden" name="_csrf" th:value="${csrf}">
+          <input type="hidden" name="back" th:value="${back}">
+          <input type="hidden" name="delta" value="1">
+          <button type="submit" class="border-b border-ink/25 pb-0.5 uppercase tracking-[0.2em] hover:text-gold-dark hover:border-gold-dark" th:text="${t['Adjust stock']}">Adjust stock</button>
+        </form>
+        <form method="post" th:action="@{/admin/products/{id}/visibility(id=${p.id})}">
+          <input type="hidden" name="_csrf" th:value="${csrf}">
+          <input type="hidden" name="back" th:value="${back}">
+          <input type="hidden" name="active" th:value="${p.active != true}">
+          <button type="submit" class="border-b border-ink/25 pb-0.5 uppercase tracking-[0.2em] hover:text-gold-dark hover:border-gold-dark" th:text="${p.active == true ? t['Hide'] : t['Show']}">Hide</button>
+        </form>
+      </div>
+    </td>
+  </tr>
+</th:block>
+</body>
+</html>

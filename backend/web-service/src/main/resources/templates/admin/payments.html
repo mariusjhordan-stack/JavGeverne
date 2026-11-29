@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/payments :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/payments :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <div th:replace="~{admin/ui :: heading(${t['Payments']}, 5, null, ~{})}"></div>
+  <div th:replace="~{admin/ui :: table(${ {'Order', 'Status', 'Amount', 'Provider reference', 'Method'} }, ~{admin/payments :: rows}, ${data.isEmpty() ? 'No payments yet.' : null})}"></div>
+  <div th:replace="~{admin/ui :: pager(${page}, ${totalPages}, '/admin/payments')}"></div>
+</div>
+
+<th:block th:fragment="rows">
+  <tr th:each="p : ${data}">
+    <td class="py-3.5 pr-6"><a th:href="@{/admin/orders/{id}(id=${p.orderId})}" class="font-medium text-ink hover:text-gold-dark" th:text="${fmt.shortId(p.orderId)}"></a><p class="text-xs text-charcoal/55" th:text="${fmt.dateTime(p.createdAt)}"></p></td>
+    <td class="py-3.5 pr-6"><th:block th:replace="~{admin/ui :: payment(${p.status})}"></th:block></td>
+    <td class="py-3.5 pr-6 font-serif text-base text-ink" th:text="${fmt.moneyExact(p.amount, p.currency)}"></td>
+    <td class="py-3.5 pr-6 text-xs font-mono text-charcoal/65 max-w-[14rem] truncate" th:title="${p.externalPaymentId}" th:text="${p.externalPaymentId != null ? p.externalPaymentId : '—'}"></td>
+    <td class="py-3" th:text="${p.paymentMethod != null ? t[#strings.toLowerCase(p.paymentMethod)] : '—'}"></td>
+  </tr>
+</th:block>
+</body>
+</html>
