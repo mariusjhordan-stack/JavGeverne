@@ -63,9 +63,13 @@ test.describe('storefront purchase flow', () => {
     await page.getByLabel('Search watches').fill(watch.tag);
     await page.getByLabel('Search watches').press('Enter');
     await expect(page.getByTestId('product-card')).toHaveCount(2);
-    await page.getByLabel('Sort products').selectOption('price_desc');
+    await page.getByRole('button', { name: 'Sort products' }).click();
+    await page.getByRole('group', { name: 'Sort products' })
+      .getByRole('button', { name: 'Price: high to low' }).click();
     await expect(page.getByTestId('product-card').first()).toContainText('Tourbillon');
-    await page.getByLabel('Sort products').selectOption('price_asc');
+    await page.getByRole('button', { name: 'Sort products' }).click();
+    await page.getByRole('group', { name: 'Sort products' })
+      .getByRole('button', { name: 'Price: low to high' }).click();
     await expect(page.getByTestId('product-card').first()).toContainText('Chronometer');
     await page.getByLabel('Search watches').fill('no-such-watch-xyz');
     await page.getByLabel('Search watches').press('Enter');
