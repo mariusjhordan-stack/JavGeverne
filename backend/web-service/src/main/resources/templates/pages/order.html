@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/order :: content})}">
+<body>
+<th:block th:fragment="content">
+<div th:if="${order == null}" class="max-w-4xl mx-auto px-6 py-20 text-center">
+  <h1 class="font-serif text-2xl mb-4" th:text="${t['Order not found']}"></h1>
+  <a href="/orders" class="text-gold-dark underline" th:text="${t['Back to orders']}"></a>
+</div>
+<div th:unless="${order == null}" class="max-w-4xl mx-auto px-6 py-12" data-testid="order-detail" th:data-order-status="${order.status}">
+  <a href="/orders" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gold-dark mb-8"><span th:utext="${@icons.svg('arrow-left', 16)}"></span> <span th:text="${t['Back to orders']}"></span></a>
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-10">
+    <div>
+      <h1 class="font-serif text-3xl text-navy" th:text="|${t['Order']} ${fmt.shortId(order.id)}|"></h1>
+      <p class="text-sm text-gray-600 mt-1" th:text="|${t['Placed']} ${fmt.dateTime(order.createdAt)}|"></p>
+    </div>
+    <span class="text-sm font-medium px-3 py-1 bg-cream text-navy" data-testid="order-status" th:text="${t[fmt.statusLabel(order.status)]}"></span>
+  </div>
+
+  <p th:if="${stopped}" class="border border-gray-200 p-5 mb-8 text-sm text-gray-700"
+     th:text="${order.status == 'REFUNDED' ? t['This order was refunded.'] : (order.cancelReason == 'EXPIRED' ? t['This order was cancelled because payment was not completed in time.'] : t['This order was cancelled.'])}"></p>
+  <div th:unless="${stopped}" class="mb-10"><ol th:replace="~{fragments :: timeline(${timeline})}"></ol></div>
+
+  <div th:if="${payable}" class="border border-amber-200 bg-amber-50 p-5 mb-8 flex flex-wrap items-center justify-between gap-4">
+    <p class="text-sm text-amber-900">
+      <th:block th:text="${order.status == 'PAYMENT_FAILED' ? t['Your payment was not completed.'] : t['This order is waiting for payment.']}"></th:block>
+      <th:block th:if="${order.expiresAt != null}" th:text="| ${t['Your pieces are reserved until']} ${fmt.dateTime(order.expiresAt)}.|"></th:block>
+    </p>
+    <div class="flex gap-3">
+      <form method="post" th:action="@{/orders/{id}/pay(id=${order.id})}" data-busy-form>
+        <input type="hidden" name="_csrf" th:value="${csrf}">
+        <button type="submit" class="bg-navy text-white px-5 py-2 text-sm uppercase tracking-wider disabled:opacity-50" th:text="${order.status == 'PAYMENT_FAILED' ? t['Try payment again'] : t['Pay now']}"></button>
+      </form>
+      <form method="post" th:action="@{/orders/{id}/cancel(id=${order.id})}" data-busy-form>
+        <input type="hidden" name="_csrf" th:value="${csrf}">
+        <button type="submit" class="border border-red-300 text-red-700 px-5 py-2 text-sm uppercase tracking-wider disabled:opacity-50" th:text="${t['Cancel order']}"></button>
+      </form>
+    </div>
+  </div>
+
+  <div class="border border-gray-200 mb-6">
+    <div th:each="item : ${order.items}" class="flex items-center gap-4 p-4 border-b last:border-0 border-gray-200">
+      <img th:if="${item.productImage != null}" th:src="${item.productImage}" alt="" class="w-16 h-16 object-cover bg-cream">
+      <div class="flex-1">
+        <a th:href="@{/product/{id}(id=${item.productId})}" class="font-medium text-navy hover:underline" th:text="${item.productName}"></a>
+        <p class="text-sm text-gray-600" th:text="|${item.quantity} × ${fmt.moneyExact(item.unitPrice, order.currency)}|"></p>
+      </div>
+      <p class="font-medium" th:text="${fmt.moneyExact(item.totalPrice, order.currency)}"></p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+    <div class="border border-gray-200 p-6">
+      <h2 class="text-xs uppercase tracking-wider text-gray-600 mb-3" th:text="${t['Shipping to']}"></h2>
+      <p class="text-sm text-gray-800" th:text="${order.shippingAddress}"></p>
+    </div>
+    <div class="border border-gray-200 p-6">
+      <h2 class="text-xs uppercase tracking-wider text-gray-600 mb-3" th:text="${t['Payment']}"></h2>
+      <div class="flex justify-between font-medium text-lg text-navy"><span th:text="${t['Total']}"></span><span data-testid="order-total" th:text="${fmt.moneyExact(order.total, order.currency)}"></span></div>
+      <p class="text-sm text-gray-700 mt-3" data-testid="payment-status">
+        <th:block th:if="${payment != null}"><th:block th:text="${t['Payment status:']}"></th:block> <span class="font-medium" th:text="${t[#strings.toLowerCase(#strings.replace(payment.status, '_', ' '))]}"></span><th:block th:if="${payment.paymentMethod != null}" th:text="| · ${t[#strings.toLowerCase(payment.paymentMethod)]}|"></th:block></th:block>
+        <th:block th:if="${payment == null}" th:text="${t['No payment has been started for this order.']}"></th:block>
+      </p>
+    </div>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

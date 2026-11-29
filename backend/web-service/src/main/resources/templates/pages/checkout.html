@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/checkout :: content})}">
+<body>
+<th:block th:fragment="content">
+<div th:if="${items.isEmpty()}" class="min-h-[60vh] flex flex-col items-center justify-center px-6">
+  <h2 class="font-serif text-3xl text-navy mb-4" th:text="${t['Your bag is empty']}"></h2>
+  <a href="/collection" class="text-gold-dark underline" th:text="${t['Browse the collection']}"></a>
+</div>
+<div th:unless="${items.isEmpty()}" class="max-w-5xl mx-auto px-6 py-12">
+  <a href="/cart" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gold-dark mb-8">
+    <span th:utext="${@icons.svg('arrow-left', 16)}"></span> <span th:text="${t['Back to bag']}"></span>
+  </a>
+  <h1 class="font-serif text-3xl text-navy mb-10" th:text="${t['Checkout']}"></h1>
+
+  <form method="post" action="/checkout" class="grid grid-cols-1 lg:grid-cols-3 gap-12" data-busy-form data-checkout>
+    <input type="hidden" name="_csrf" th:value="${csrf}">
+    <div class="lg:col-span-2 space-y-5">
+      <h2 class="font-serif text-xl text-navy mb-4" th:text="${t['Shipping address']}"></h2>
+      <div th:if="${!saved.isEmpty()}" class="space-y-2">
+        <label th:each="a : ${saved}" class="flex items-start gap-3 border border-gray-200 p-4 cursor-pointer text-sm">
+          <input type="radio" name="address" th:value="${a.id}" th:checked="${selected == '' + a.id}" class="mt-1 accent-gold" data-address-choice>
+          <span th:text="${a.text}"></span>
+        </label>
+        <label class="flex items-center gap-3 border border-gray-200 p-4 cursor-pointer text-sm">
+          <input type="radio" name="address" value="new" th:checked="${selected == 'new'}" class="accent-gold" data-address-choice>
+          <span th:text="${t['Use a different address']}"></span>
+        </label>
+      </div>
+      <input th:if="${saved.isEmpty()}" type="hidden" name="address" value="new">
+      <div class="space-y-5" data-new-address th:hidden="${selected != 'new'}">
+        <div th:each="f : ${ {{'Full name','recipient','true'},{'Street address','line1','true'}} }">
+          <label th:for="|ship-${f[1]}|" class="block text-sm text-gray-600 mb-1"><th:block th:text="${t[f[0]]}"></th:block> <span class="text-red-600" aria-hidden="true">*</span></label>
+          <input th:id="|ship-${f[1]}|" th:name="${f[1]}" type="text" th:value="${address[f[1]]}" maxlength="150" th:required="${selected == 'new'}" data-required
+                 class="w-full px-4 py-2.5 border border-gray-300 focus:border-gold focus:outline-none text-sm">
+        </div>
+        <div th:each="pair : ${ {{{'City','city','true'},{'State / Province','region','false'}}, {{'Postal code','postalCode','false'},{'Country','country','true'}}} }" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div th:each="f : ${pair}">
+            <label th:for="|ship-${f[1]}|" class="block text-sm text-gray-600 mb-1"><th:block th:text="${t[f[0]]}"></th:block> <span th:if="${f[2] == 'true'}" class="text-red-600" aria-hidden="true">*</span></label>
+            <input th:id="|ship-${f[1]}|" th:name="${f[1]}" type="text" th:value="${address[f[1]]}" maxlength="150" th:required="${f[2] == 'true' && selected == 'new'}" th:attr="data-required=${f[2] == 'true' ? '' : null}"
+                   class="w-full px-4 py-2.5 border border-gray-300 focus:border-gold focus:outline-none text-sm">
+          </div>
+        </div>
+      </div>
+      <div th:if="${error != null}" class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3" role="alert" th:text="${t[error]}"></div>
+    </div>
+
+    <div class="bg-cream p-6 sm:p-8 self-start">
+      <h2 class="font-serif text-xl text-navy mb-6" th:text="${t['Order summary']}"></h2>
+      <div class="space-y-4 mb-6">
+        <div th:each="i : ${items}" class="flex justify-between text-sm gap-4">
+          <span class="text-gray-700 min-w-0"><th:block th:text="${i.name}"></th:block> <span class="text-gray-500" th:text="|× ${i.quantity}|"></span></span>
+          <span th:text="${fmt.money(i.lineTotal, i.currency)}"></span>
+        </div>
+      </div>
+      <div class="border-t border-gray-300 pt-4 flex justify-between text-lg font-medium text-navy mb-2">
+        <span th:text="${t['Estimated total']}"></span><span th:text="${fmt.money(total)}"></span>
+      </div>
+      <p th:if="${fmt.converted()}" class="flex justify-between text-sm text-charcoal/70 mb-2" data-testid="charged-in-usd">
+        <span th:text="${t['Charged in US dollars']}"></span><span class="tabular" th:text="${fmt.moneyExact(total)}"></span>
+      </p>
+      <p class="text-xs text-gray-600 mb-6" th:text="${t['The final amount is confirmed by the store when the order is placed.']}"></p>
+      <button type="submit" class="w-full flex items-center justify-center gap-2 bg-gold hover:bg-gold-light text-navy py-3 text-sm uppercase tracking-[0.15em] transition-colors disabled:opacity-50">
+        <span data-busy hidden class="inline-flex items-center gap-2"><span th:utext="${@icons.svg('loader-2', 16, 'animate-spin')}"></span> <span th:text="${t['Processing…']}"></span></span>
+        <span data-idle th:text="${t['Place order and pay']}">Place order and pay</span>
+      </button>
+      <p class="text-xs text-gray-600 mt-4 text-center" th:text="${t['You will be redirected to Stripe to pay securely.']}"></p>
+    </div>
+  </form>
+</div>
+</th:block>
+</body>
+</html>

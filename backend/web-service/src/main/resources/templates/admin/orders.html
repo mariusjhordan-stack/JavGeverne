@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/orders :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/orders :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <div th:replace="~{admin/ui :: heading(${t['Orders']}, 4, null, ~{admin/orders :: tools})}"></div>
+  <p th:if="${loadError != null}" role="alert" class="text-red-700 mb-6" th:text="${t['Orders could not be loaded']}"></p>
+  <div th:replace="~{admin/ui :: table(${ {'Order', 'Customer', 'Status', 'Total'} }, ~{admin/orders :: rows}, ${data.isEmpty() ? 'No orders.' : null})}"></div>
+  <div th:replace="~{admin/ui :: pager(${page}, ${totalPages}, ${status == '' ? '/admin/orders' : '/admin/orders?status=' + status})}"></div>
+</div>
+
+<form th:fragment="tools" method="get" action="/admin/orders" data-auto-submit>
+  <select name="status" th:aria-label="${t['Filter by status']}" class="w-full border-0 border-b border-ink/20 bg-transparent px-0.5 py-2.5 text-sm focus:border-gold-dark focus:outline-none transition-colors sm:!w-60 cursor-pointer">
+    <option th:each="s : ${statuses}" th:value="${s}" th:selected="${s == status}" th:text="${s == '' ? t['All statuses'] : t[fmt.statusLabel(s)]}"></option>
+  </select>
+  <noscript><button type="submit" class="btn-line text-ink ml-3" th:text="${t['Apply']}">Apply</button></noscript>
+</form>
+
+<th:block th:fragment="rows">
+  <tr th:each="o : ${data}" data-testid="admin-order-row">
+    <td class="py-3.5 pr-6"><a th:href="@{/admin/orders/{id}(id=${o.id})}" class="font-medium text-ink hover:text-gold-dark" th:text="${fmt.shortId(o.id)}"></a><p class="text-xs text-charcoal/55" th:text="${fmt.dateTime(o.createdAt)}"></p></td>
+    <td class="py-3.5 pr-6 text-charcoal/80" th:text="${o.userEmail}"></td>
+    <td class="py-3.5 pr-6"><th:block th:replace="~{admin/ui :: status(${o.status}, null)}"></th:block></td>
+    <td class="py-3.5 font-serif text-base text-ink" th:text="${fmt.moneyExact(o.total, o.currency)}"></td>
+  </tr>
+</th:block>
+</body>
+</html>

@@ -22,6 +22,9 @@ app:
     secret: ${JWT_SECRET}
     expiration: ${JWT_EXPIRATION:900000}
     refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+  google:
+    # Firebase project whose Google sign-ins are accepted; empty turns the feature off.
+    firebase-project-id: ${FIREBASE_PROJECT_ID:}
   admin:
     # Optional: creates this administrator on startup if it does not exist yet.
     email: ${ADMIN_EMAIL:}

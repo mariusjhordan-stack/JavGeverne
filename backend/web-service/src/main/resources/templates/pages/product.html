@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/product :: content})}">
+<body>
+<th:block th:fragment="content">
+<article class="max-w-[88rem] mx-auto px-6 lg:px-12 pt-8 pb-28" data-product-page th:data-product-id="${product.id}" th:data-tryon="${tryOn}">
+  <script type="application/json" id="product-json" th:utext="${productJson}"></script>
+  <nav class="flex items-center gap-3 text-[0.62rem] tracking-[0.26em] uppercase text-charcoal/55 mb-10" th:aria-label="${t['Breadcrumb']}">
+    <a href="/collection" class="hover:text-gold-dark transition-colors" th:text="${t['Collection']}">Collection</a> <span class="h-px w-6 bg-gold-dark/40" aria-hidden="true"></span>
+    <a th:href="@{/maisons/{slug}(slug=${product.brandSlug})}" class="hover:text-gold-dark transition-colors" th:text="${product.brandName}"></a>
+  </nav>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
+    <!--/* Gallery, on an ivory light table. Stays in view while the details scroll past. */-->
+    <div class="lg:col-span-7 lg:sticky lg:top-28 self-start">
+      <div class="grid grid-cols-[3.5rem_1fr] sm:grid-cols-[4.5rem_1fr] gap-3 sm:gap-4 lg:max-w-[calc(5.5rem_+_(100svh_-_9rem)_*_0.8)]">
+        <div class="flex flex-col gap-3" role="tablist" th:aria-label="${t['Photographs']}">
+          <button th:each="src, s : ${images}" type="button" role="tab" th:aria-selected="${s.first}" th:aria-label="|Photograph ${s.count}|" th:data-gallery-tab="${s.index}" th:data-src="${src}"
+                  class="spotlight aspect-square sm:aspect-[3/4] overflow-hidden border transition-all duration-500"
+                  th:classappend="${s.first} ? 'border-gold-dark' : 'border-transparent opacity-55 hover:opacity-100'">
+            <img th:src="${src}" alt="" loading="lazy" class="w-full h-full object-cover mix-blend-multiply">
+          </button>
+          <button type="button" role="tab" aria-selected="false" th:aria-label="${t['3D view']}" data-gallery-3d
+                  class="spotlight aspect-square sm:aspect-[3/4] grid place-items-center border transition-all duration-500 border-transparent text-charcoal/60 hover:text-gold-dark">
+            <span class="flex flex-col items-center gap-1.5">
+              <span th:utext="${@icons.svg('rotate-3d', 22, '', 1.2)}"></span>
+              <span class="text-[0.6rem] font-medium tracking-[0.2em]">3D</span>
+            </span>
+          </button>
+        </div>
+        <div>
+          <div class="relative" data-photo-view>
+            <button type="button" data-zoom-open data-loupe class="relative block w-full cursor-zoom-in text-left frame" th:aria-label="${t['Enlarge photograph']}">
+              <div class="photo w-full spotlight aspect-[4/5]" th:classappend="${images.isEmpty()} ? 'photo-empty' : ''">
+                <img th:if="${!images.isEmpty()}" th:src="${images[0]}" th:alt="${product.name}" loading="eager" decoding="async" class="mix-blend-multiply" style="object-position: center" data-main-photo>
+              </div>
+              <span class="loupe" aria-hidden="true" data-loupe-lens></span>
+              <span class="pointer-events-none absolute bottom-4 right-4 hidden [@media(pointer:fine)]:inline text-[0.56rem] tracking-[0.3em] uppercase text-charcoal/50" th:text="|${t['Loupe']} · ×2.6|"></span>
+            </button>
+            <button type="button" data-gallery-3d
+                    class="absolute bottom-4 left-4 inline-flex items-center gap-2 px-3.5 py-2 bg-ink/85 text-[#f7f3ec] text-[0.6rem] font-medium tracking-[0.24em] uppercase backdrop-blur transition-colors hover:bg-ink">
+              <span th:utext="${@icons.svg('rotate-3d', 14, 'text-gold', 1.5)}"></span> <span th:text="${t['View in 3D']}"></span>
+            </button>
+          </div>
+          <div hidden data-3d-view class="w-full"><div class="w-full spotlight aspect-[4/5]"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!--/* Details */-->
+    <div class="lg:col-span-5 lg:sticky lg:top-32 self-start">
+      <div th:replace="~{fragments :: sectionMark(null, ${product.brandName}, false, 'mb-6')}"></div>
+      <h1 class="display text-5xl lg:text-[4.4rem] text-ink mb-4" th:text="${product.name}"></h1>
+      <p th:if="${product.referenceNumber != null && product.referenceNumber != ''}" class="text-[0.66rem] tracking-[0.28em] uppercase text-charcoal/55 mb-8">
+        <th:block th:text="${t['Ref.']}"></th:block> <span class="tabular" th:text="${product.referenceNumber}"></span>
+      </p>
+      <p class="font-serif font-light text-[2.6rem] leading-none text-ink mb-8 tabular" data-testid="product-price" th:text="${fmt.money(product.price, product.currency)}"></p>
+      <p th:if="${fmt.converted(product.currency)}" class="-mt-5 mb-8 text-[0.66rem] tracking-[0.12em] text-charcoal/55">
+        <th:block th:text="|${t['Indicative price.']} ${t['Charged in US dollars']}:|"></th:block> <span class="tabular" th:text="${fmt.moneyExact(product.price, product.currency)}"></span>
+      </p>
+      <div class="minute-track mb-8" aria-hidden="true"></div>
+      <p th:if="${product.description != null && product.description != ''}" class="text-charcoal/75 leading-relaxed mb-8" th:text="${t[product.description]}"></p>
+
+      <p class="flex items-center gap-2 text-sm mb-6" data-testid="availability">
+        <span class="w-2 h-2 rounded-full" th:classappend="${inStock} ? 'bg-green-700' : 'bg-red-700'" aria-hidden="true"></span>
+        <th:block th:text="${inStock ? (stock <= 3 ? t['Only'] + ' ' + stock + ' ' + t['remaining'] : t['Available']) : t['Currently unavailable']}"></th:block>
+      </p>
+
+      <form th:if="${inStock}" method="post" action="/cart/add" class="flex items-stretch gap-3 mb-6" data-cart-add
+            th:data-name="${product.name}" th:data-stock="${stock}">
+        <input type="hidden" name="_csrf" th:value="${csrf}">
+        <input type="hidden" name="productId" th:value="${product.id}">
+        <input type="hidden" name="back" th:value="${here}">
+        <div class="flex items-center border hairline" data-quantity th:data-max="${stock}">
+          <button type="button" th:aria-label="${t['Decrease quantity']}" data-step="-1" class="px-3 h-full hover:bg-cream" th:utext="${@icons.svg('minus', 14)}"></button>
+          <input type="number" name="quantity" value="1" min="1" th:max="${stock}" th:aria-label="${t['Quantity']}" aria-live="polite"
+                 class="w-10 text-center text-sm bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+          <button type="button" th:aria-label="${t['Increase quantity']}" data-step="1" class="px-3 h-full hover:bg-cream" th:utext="${@icons.svg('plus', 14)}"></button>
+        </div>
+        <button type="submit" class="btn-solid flex-1" th:text="${t['Add to bag']}">Add to bag</button>
+      </form>
+
+      <!--/* Try-on: a dark guilloché plate, like the caseback, that invites the visitor to wear the piece */-->
+      <a th:href="@{/product/{id}(id=${product.id},tryon=1)}" data-tryon-open role="button"
+         class="group relative w-full mb-4 guilloche text-[#f7f3ec] text-left flex items-center gap-5 px-5 sm:px-6 py-5 overflow-hidden">
+        <span class="pointer-events-none absolute inset-[5px] border border-gold/30 transition-colors duration-500 group-hover:border-gold/70" aria-hidden="true"></span>
+        <span class="relative shrink-0 grid place-items-center w-12 h-12 rounded-full border border-gold/50 bg-ink/40 transition-transform duration-700 ease-[var(--ease-lux)] group-hover:scale-105" th:utext="${@icons.svg('scan-line', 19, 'text-gold')}"></span>
+        <span class="relative flex-1 min-w-0">
+          <span class="block font-serif text-[1.35rem] leading-tight" th:text="${t['Try it on your wrist']}"></span>
+          <span class="block mt-1 text-[0.62rem] tracking-[0.22em] uppercase text-[#f7f3ec]/55" th:text="${t['With your camera, in your browser']}"></span>
+        </span>
+        <span th:utext="${@icons.svg('arrow-right', 18, 'relative shrink-0 text-gold transition-transform duration-500 group-hover:translate-x-1')}"></span>
+      </a>
+
+      <div class="grid grid-cols-2 gap-3 mb-8">
+        <button type="button" data-favorite th:data-product-id="${product.id}" th:aria-pressed="${favorite}"
+                th:data-label-on="${t['Saved']}" th:data-label-off="${t['Save']}"
+                class="flex items-center justify-center gap-2.5 py-3.5 border text-[0.66rem] font-medium tracking-[0.2em] uppercase transition-colors"
+                th:classappend="${favorite} ? 'border-gold-dark/60 bg-cream text-gold-dark' : 'hairline text-ink hover:border-gold-dark/50 hover:text-gold-dark'">
+          <span th:utext="${@icons.svg('heart', 15, favorite ? 'fill-gold-dark text-gold-dark' : '')}" data-heart></span> <span data-label th:text="${favorite ? t['Saved'] : t['Save']}"></span>
+        </button>
+        <form method="post" action="/compare/add" data-compare-add class="contents">
+          <input type="hidden" name="_csrf" th:value="${csrf}">
+          <input type="hidden" name="productId" th:value="${product.id}">
+          <input type="hidden" name="back" th:value="${here}">
+          <button type="submit" class="flex items-center justify-center gap-2.5 py-3.5 border hairline text-[0.66rem] font-medium tracking-[0.2em] uppercase text-ink transition-colors hover:border-gold-dark/50 hover:text-gold-dark">
+            <span th:utext="${@icons.svg('bar-chart-3', 15)}"></span> <span th:text="${t['Compare']}">Compare</span>
+          </button>
+        </form>
+      </div>
+
+      <p class="flex items-start gap-2.5 text-[0.72rem] leading-relaxed text-charcoal/55 mb-12">
+        <span th:utext="${@icons.svg('info', 14, 'shrink-0 mt-0.5 text-gold-dark/70')}"></span>
+        <span th:text="${t['Images rendered from our 3D models; they are illustrative and may differ from the watch.']}"></span>
+      </p>
+
+      <th:block th:unless="${specs.isEmpty()}"><section th:replace="~{fragments :: specSheet(${specs})}"></section></th:block>
+    </div>
+  </div>
+
+  <section th:if="${!related.isEmpty()}" class="mt-36" aria-labelledby="related-title">
+    <div class="reveal flex flex-wrap items-end justify-between gap-6 mb-14">
+      <div>
+        <div th:replace="~{fragments :: sectionMark(2, ${product.categoryName != null ? product.categoryName : t['Collection']}, false, 'mb-6')}"></div>
+        <h2 id="related-title" class="display text-4xl lg:text-6xl text-ink" th:text="${t['Also in this family']}"></h2>
+      </div>
+      <a href="/collection" class="btn-line text-ink" th:text="${t['Back to the collection']}"></a>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-14">
+      <div th:each="p, s : ${related}" class="reveal" th:data-delay="${s.index % 3 == 0 ? null : s.index % 3}">
+        <a th:replace="~{fragments :: productCard(${p}, '3 / 4', false, null)}"></a>
+      </div>
+    </div>
+  </section>
+
+  <div hidden role="dialog" aria-modal="true" th:aria-label="${t['Enlarged photograph']}" data-zoom class="fixed inset-0 z-[70] bg-ink/95 flex items-center justify-center p-6">
+    <button type="button" th:aria-label="${t['Close']}" class="absolute top-6 right-6 text-white" data-zoom-close th:utext="${@icons.svg('x', 28, '', 1.3)}"></button>
+    <img th:src="${images.isEmpty() ? '' : images[0]}" th:alt="${product.name}" class="max-h-full max-w-full object-contain" data-zoom-image>
+  </div>
+  <div data-tryon-root></div>
+</article>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/maison :: content})}">
+<body>
+<th:block th:fragment="content">
+<div th:if="${missing}" class="pt-40 pb-32 text-center">
+  <p class="font-serif text-3xl mb-6" th:text="${t['Maison not found']}"></p>
+  <a href="/maisons" class="btn-line" th:text="${t['All maisons']}"></a>
+</div>
+<div th:unless="${missing}">
+  <section th:replace="~{fragments :: pageHero(${brand.country}, ${brand.name}, null, null, ${brand.description}, ${heroImage}, 'center')}"></section>
+  <section class="max-w-[88rem] mx-auto px-6 lg:px-12 py-24 lg:py-32">
+    <div class="reveal max-w-2xl mb-20">
+      <p th:if="${brand.story != null && brand.story != ''}" class="font-serif text-2xl lg:text-3xl text-ink leading-snug mb-6" th:text="${t[brand.story]}"></p>
+      <p class="text-xs text-charcoal/60" th:text="${t[notice]}"></p>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-16">
+      <div th:each="p, s : ${products}" class="reveal" th:data-delay="${s.index % 3 == 0 ? null : s.index % 3}">
+        <a th:href="@{/product/{id}(id=${p.id})}" class="group block">
+          <div th:replace="~{fragments :: photo(${p.imageUrl}, ${p.name}, 'aspect-[3/4]', '', 'center', false, false)}"></div>
+          <h3 class="font-serif text-xl text-ink mt-4 group-hover:text-gold-dark transition-colors" th:text="${p.name}"></h3>
+          <p class="text-sm text-charcoal/75" th:text="${fmt.money(p.price, p.currency)}"></p>
+        </a>
+      </div>
+    </div>
+    <div class="reveal mt-20"><a href="/maisons" class="btn-line text-ink"><span th:text="${t['All maisons']}"></span> <span th:utext="${@icons.svg('arrow-right', 14)}"></span></a></div>
+  </section>
+</div>
+</th:block>
+</body>
+</html>

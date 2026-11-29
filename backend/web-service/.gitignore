@@ -1,0 +1,7 @@
+node_modules/
+node/
+target/
+# Downloaded from node_modules by src/main/js/build/copy-mediapipe.mjs at build time.
+public/mediapipe/
+# The root .gitignore drops build/ folders; these are the asset build scripts.
+!src/main/js/build/

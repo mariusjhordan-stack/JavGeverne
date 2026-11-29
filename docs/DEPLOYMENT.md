@@ -4,7 +4,7 @@ Nothing here has been deployed yet; these are the reproducible steps and the dec
 
 ## Recommended: one VPS + Docker Compose + Caddy
 
-A 2 vCPU / 4 GB VPS (about 6–12 USD/month) runs everything: six JVMs (≈ 256–512 MB each), PostgreSQL and Caddy. Services never sleep, the webhook is always reachable, and
+A 2 vCPU / 4 GB VPS (about 6–12 USD/month) runs everything: seven JVMs (≈ 256–512 MB each), PostgreSQL and Caddy. Services never sleep, the webhook is always reachable, and
 the architecture is unchanged. Caddy obtains and renews the HTTPS certificate by itself.
 
 ```
@@ -25,8 +25,8 @@ Stripe ─▶ https://cronosgeneve.com/api/payments/webhook (same path)
 
 ## Alternative: Render or Railway
 
-Deploy the gateway and the storefront as public web services and the five other services as **private** services; use the provider's managed PostgreSQL with five databases
-(or five small instances) and set each `POSTGRES_HOST/PORT`, `*_SERVICE_URL`, `JWT_SECRET`, `INTERNAL_API_TOKEN`. Costs more (six always-on services) and free tiers sleep, which breaks webhooks and
+Deploy the gateway and the storefront as public web services and the six other services as **private** services; use the provider's managed PostgreSQL with six databases
+(or six small instances) and set each `POSTGRES_HOST/PORT`, `*_SERVICE_URL`, `JWT_SECRET`, `INTERNAL_API_TOKEN`. Costs more (seven always-on services) and free tiers sleep, which breaks webhooks and
 slows the first request after idle; use paid instances. The provider supplies HTTPS and the domain mapping. The Dockerfiles work unchanged.
 
 ## Before real customers

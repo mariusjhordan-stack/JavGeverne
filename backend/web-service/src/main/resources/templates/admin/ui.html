@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!--/* Shared pieces of the admin "atelier": the same haute horlogerie language as the store, tuned for dense working screens. */-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* The admin frame: a dark guilloché plate on the side, sections numbered as hours, the working area on ivory. */-->
+<div th:fragment="shell(work)" class="max-w-[96rem] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)] gap-8 lg:gap-12">
+  <aside class="guilloche text-[#f7f3ec] lg:sticky lg:top-24 self-start relative min-w-0">
+    <span class="absolute inset-[6px] border border-gold/20 pointer-events-none" aria-hidden="true"></span>
+    <div class="relative px-6 pt-7 pb-5 flex lg:block items-center gap-5">
+      <th:block th:utext="${@draw.miniDial(64, true, true, 'lg:mb-5 shrink-0')}"></th:block>
+      <div>
+        <p class="text-[0.56rem] tracking-[0.34em] uppercase text-gold/80" th:text="|${t['Atelier']} · Cronos|"></p>
+        <p class="font-serif font-light text-[1.9rem] leading-tight mt-1" th:text="${t['Administration']}"></p>
+        <p class="text-[0.6rem] tracking-[0.26em] uppercase text-[#f7f3ec]/45 mt-2"><th:block th:text="${t['Geneva']}"></th:block> <span class="tabular text-gold-light" data-geneva-clock data-seconds th:text="${@draw.genevaClock(true)}"></span></p>
+      </div>
+    </div>
+    <div class="minute-track minute-track-light mx-6" aria-hidden="true"></div>
+    <nav th:aria-label="${t['Administration']}" class="relative flex lg:flex-col overflow-x-auto px-3 lg:px-3 py-3 lg:py-4 gap-1">
+      <a th:each="s, i : ${sections}" th:href="${s[0]}"
+         th:with="active=${s[0] == '/admin' ? path == '/admin' : #strings.startsWith(path, s[0])}"
+         th:attr="aria-current=${active ? 'page' : null}"
+         class="group relative flex items-center gap-3 lg:gap-4 px-3 py-2.5 lg:py-3 text-sm whitespace-nowrap transition-colors"
+         th:classappend="${active} ? 'text-gold-light bg-white/[0.06]' : 'text-[#f7f3ec]/65 hover:text-[#f7f3ec] hover:bg-white/[0.03]'">
+        <span class="absolute left-0 top-2 bottom-2 w-px transition-colors" th:classappend="${active} ? 'bg-gold' : 'bg-transparent'" aria-hidden="true"></span>
+        <span class="numeral hidden lg:inline w-7 text-base" th:classappend="${active} ? '!text-gold' : '!text-gold/45'" aria-hidden="true" th:text="${@draw.roman(i.count)}">I</span>
+        <span th:utext="${@icons.svg(s[2], 16, active ? 'text-gold' : 'text-[#f7f3ec]/40 group-hover:text-gold/80', 1.4)}"></span>
+        <span class="tracking-wide" th:text="${t[s[1]]}"></span>
+      </a>
+    </nav>
+    <div class="relative hidden lg:block px-6 pb-7">
+      <div class="minute-track minute-track-light mb-5" aria-hidden="true"></div>
+      <p th:if="${user != null}" class="text-[0.7rem] text-[#f7f3ec]/50 truncate mb-3" th:title="${user.email}" th:text="${user.email}"></p>
+      <a href="/" class="inline-flex items-center gap-2 text-[0.6rem] font-medium tracking-[0.26em] uppercase text-gold/80 hover:text-gold-light transition-colors">
+        <span th:utext="${@icons.svg('arrow-left', 13)}"></span> <span th:text="${t['Back to the store']}"></span>
+      </a>
+    </div>
+  </aside>
+  <div class="min-w-0 page-enter"><th:block th:replace="${work}"></th:block></div>
+</div>
+
+<!--/* Page title: numbered like an hour of the dial, with a minute track underneath. */-->
+<div th:fragment="heading(title, hour, kicker, extra)" class="mb-10">
+  <div class="flex flex-wrap items-end justify-between gap-6">
+    <div>
+      <div class="flex items-center gap-4 mb-3">
+        <span th:if="${hour != null}" class="numeral text-2xl leading-none" aria-hidden="true" th:text="${@draw.roman(hour)}">I</span>
+        <span class="h-px w-8 bg-gold-dark/40" aria-hidden="true"></span>
+        <p class="eyebrow" th:text="${kicker != null ? kicker : t['Atelier']}">Atelier</p>
+      </div>
+      <h1 class="display text-[2.6rem] sm:text-5xl text-ink" th:text="${title}">Title</h1>
+    </div>
+    <th:block th:replace="${extra}"></th:block>
+  </div>
+  <div class="minute-track mt-6" aria-hidden="true"></div>
+</div>
+
+<!--/* Key figure, framed like a complication. dark gives the guilloché plate; ratio adds a sub-dial. */-->
+<div th:fragment="stat(label, value, hint, testId, hour, ratio, dark)" class="relative p-5 sm:p-6" th:classappend="${dark} ? 'guilloche text-[#f7f3ec]' : 'bg-white/70 ring-1 ring-ink/[0.07]'">
+  <span class="absolute inset-[5px] border pointer-events-none" th:classappend="${dark} ? 'border-gold/25' : 'border-gold-dark/15'" aria-hidden="true"></span>
+  <div class="flex items-start justify-between gap-3">
+    <p class="eyebrow" th:classappend="${dark} ? 'eyebrow-light' : ''" th:text="${label}"></p>
+    <span th:if="${hour != null}" class="numeral text-lg leading-none" th:classappend="${dark} ? '!text-gold' : ''" aria-hidden="true" th:text="${@draw.roman(hour)}"></span>
+  </div>
+  <div class="flex items-end justify-between gap-3 mt-4">
+    <p class="font-serif font-light text-[2.4rem] leading-none tabular" th:classappend="${dark} ? 'text-[#f7f3ec]' : 'text-ink'" th:attr="data-testid=${testId}" th:text="${value}"></p>
+    <th:block th:if="${ratio != null}" th:utext="${@draw.subDial(ratio, dark)}"></th:block>
+  </div>
+  <p th:if="${hint != null}" class="text-xs mt-3" th:classappend="${dark} ? 'text-[#f7f3ec]/55' : 'text-charcoal/60'" th:text="${hint}"></p>
+</div>
+
+<!--/* Section title inside a page: serif, with a short gold rule. */-->
+<h2 th:fragment="subHeading(text, extra)" class="font-serif text-[1.65rem] text-ink flex items-center gap-4 mb-5" th:classappend="${extra}">
+  <th:block th:text="${text}"></th:block><span class="h-px flex-1 bg-gradient-to-r from-gold-dark/35 to-transparent" aria-hidden="true"></span>
+</h2>
+
+<!--/* A status as a small enamel plaque with a coloured jewel. label is already translated. */-->
+<span th:fragment="pill(label, tone, testId)" th:attr="data-testid=${testId}"
+      class="inline-flex items-center gap-2 whitespace-nowrap px-2.5 py-1 text-[0.62rem] font-medium tracking-[0.14em] uppercase ring-1"
+      th:classappend="${tone == 'amber'} ? 'text-[#8a5a12] bg-[#f6e9cf] ring-[#d9b56e]/50' : (${tone == 'red'} ? 'text-[#8b2a1d] bg-[#f6dfd8] ring-[#d08a7d]/50' : (${tone == 'green'} ? 'text-[#2f5a33] bg-[#e1ecd9] ring-[#8fb08a]/50' : (${tone == 'blue'} ? 'text-[#26476b] bg-[#dde6ef] ring-[#88a3c2]/50' : 'text-charcoal/70 bg-cream ring-ink/10')))">
+  <span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>
+  <th:block th:text="${label}"></th:block>
+</span>
+
+<!--/* An order status pill. */-->
+<th:block th:fragment="status(s, testId)"><span th:replace="~{admin/ui :: pill(${t[fmt.statusLabel(s)]}, ${fmt.statusTone(s)}, ${testId})}"></span></th:block>
+
+<!--/* A payment status pill. */-->
+<th:block th:fragment="payment(s)"><span th:replace="~{admin/ui :: pill(${t[#strings.toLowerCase(#strings.replace(s, '_', ' '))]}, ${fmt.paymentTone(s)}, null)}"></span></th:block>
+
+<!--/* The table frame: head is a list of column titles. */-->
+<div th:fragment="table(head, rows, empty)" class="overflow-x-auto bg-white/60 ring-1 ring-ink/[0.07]">
+  <table class="w-full text-sm tabular [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5">
+    <thead>
+      <tr class="text-left text-[0.6rem] font-medium tracking-[0.26em] uppercase text-gold-dark bg-cream/70 border-b border-gold-dark/20">
+        <th th:each="h : ${head}" scope="col" class="py-3.5 pr-6 font-medium whitespace-nowrap" th:text="${h == '' ? '' : t[h]}"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-ink/[0.06] [&_tr]:transition-colors [&_tr:hover]:bg-cream/45" th:insert="${rows}"></tbody>
+  </table>
+  <p th:if="${empty != null}" class="py-14 text-center font-serif italic text-lg text-charcoal/55" th:text="${t[empty]}"></p>
+</div>
+
+<!--/* Previous / next, keeping the page's other parameters (base already holds them). */-->
+<div th:fragment="pager(page, totalPages, base)" th:if="${totalPages > 1}" class="flex items-center justify-end gap-4 mt-6 text-[0.62rem] tracking-[0.22em] uppercase"
+     th:with="sep=${#strings.contains(base, '?') ? '&' : '?'}, round='w-10 h-10 inline-flex items-center justify-center rounded-full border border-ink/15 transition-colors'">
+  <a th:if="${page > 0}" th:href="|${base}${sep}page=${page - 1}|" th:class="|${round} hover:border-gold-dark hover:text-gold-dark|" th:aria-label="${t['Previous']}">‹</a>
+  <span th:unless="${page > 0}" th:class="|${round} opacity-30|" aria-hidden="true">‹</span>
+  <span class="tabular"><span class="font-serif text-lg text-ink normal-case tracking-normal" th:text="${page + 1}">1</span> / <th:block th:text="${totalPages}"></th:block></span>
+  <a th:if="${page < totalPages - 1}" th:href="|${base}${sep}page=${page + 1}|" th:class="|${round} hover:border-gold-dark hover:text-gold-dark|" th:aria-label="${t['Next']}">›</a>
+  <span th:unless="${page < totalPages - 1}" th:class="|${round} opacity-30|" aria-hidden="true">›</span>
+</div>
+
+</body>
+</html>

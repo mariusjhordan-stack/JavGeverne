@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/customer :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/customer :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <p th:if="${customer == null}" th:text="${t['Customer not found.']}"></p>
+  <div th:unless="${customer == null}">
+    <a href="/admin/customers" class="inline-block mb-6 text-[0.6rem] font-medium tracking-[0.26em] uppercase text-charcoal/55 hover:text-gold-dark" th:text="|← ${t['Customers']}|"></a>
+    <div th:replace="~{admin/ui :: heading(${customer.firstName + ' ' + customer.lastName}, 6, ${t[#strings.toLowerCase(customer.role)]}, ~{})}"></div>
+    <p class="text-sm text-charcoal/75 mb-12" th:text="|${customer.email} · ${t['joined']} ${fmt.dateTime(customer.createdAt)}|"></p>
+    <h2 th:replace="~{admin/ui :: subHeading(${t['Orders']}, '')}"></h2>
+    <div th:replace="~{admin/ui :: table(${ {'Order', 'Status', 'Total'} }, ~{admin/customer :: rows}, ${orders.isEmpty() ? 'No orders yet.' : null})}"></div>
+  </div>
+</div>
+
+<th:block th:fragment="rows">
+  <tr th:each="o : ${orders}">
+    <td class="py-3.5 pr-6"><a th:href="@{/admin/orders/{id}(id=${o.id})}" class="font-medium text-ink hover:text-gold-dark" th:text="${fmt.shortId(o.id)}"></a></td>
+    <td class="py-3.5 pr-6"><th:block th:replace="~{admin/ui :: status(${o.status}, null)}"></th:block></td>
+    <td class="py-3.5 font-serif text-base text-ink" th:text="${fmt.moneyExact(o.total, o.currency)}"></td>
+  </tr>
+</th:block>
+</body>
+</html>

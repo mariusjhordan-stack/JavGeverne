@@ -1,0 +1,54 @@
+server:
+  port: ${PORT:5173}
+  forward-headers-strategy: native
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: text/html,text/css,application/javascript,text/javascript,application/json,application/wasm,image/svg+xml,model/gltf-binary,application/octet-stream
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: CRONOS_SESSION
+        http-only: true
+        same-site: lax
+        max-age: 7d
+  error:
+    whitelabel:
+      enabled: false
+    include-message: never
+
+spring:
+  application:
+    name: web-service
+  threads:
+    virtual:
+      enabled: true
+  # The /api proxy reads request bodies itself (try-on photos are multipart): the container must not parse them first.
+  servlet:
+    multipart:
+      enabled: false
+  thymeleaf:
+    cache: ${THYMELEAF_CACHE:true}
+  web:
+    resources:
+      # Static files are served by the handlers in WebConfig, with their cache lifetimes.
+      add-mappings: false
+  mvc:
+    format:
+      date: iso
+
+cronos:
+  # Inside docker compose the gateway is http://api-gateway:8080; on a developer machine it is localhost:8080.
+  gateway-url: ${GATEWAY_URL:http://localhost:8080}
+  # Shows the "Admin / User" quick-fill buttons on the sign-in page (what the Vite dev server used to do).
+  show-demo-accounts: ${SHOW_DEMO_ACCOUNTS:false}
+  # HTTPS next to HTTP (needed by phone cameras) is switched on by setting CRONOS_HTTPS_KEYSTORE; see HttpsConnector.
+  https:
+    password: ${CRONOS_HTTPS_PASSWORD:changeit}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

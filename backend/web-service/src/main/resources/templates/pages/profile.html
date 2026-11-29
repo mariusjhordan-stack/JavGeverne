@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/profile :: content})}">
+<body>
+<th:block th:fragment="content">
+<div class="max-w-5xl mx-auto px-6 lg:px-12 py-10 pb-28" th:with="input='w-full border-b border-ink/25 bg-transparent py-2.5 text-sm focus:border-gold-dark focus:outline-none'">
+  <p class="eyebrow mb-4" th:text="${t['Your account']}"></p>
+  <h1 class="display text-5xl lg:text-6xl text-ink mb-4" th:text="|${profile.firstName} ${profile.lastName}|"></h1>
+  <p class="text-sm text-charcoal/70 mb-14">
+    <th:block th:text="${profile.email}"></th:block> · <a href="/orders" class="underline hover:text-gold-dark" th:text="${t['Order history']}"></a><th:block th:if="${isAdmin}"> · <a href="/admin" class="underline hover:text-gold-dark" th:text="${t['Administration']}"></a></th:block>
+  </p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-20 gap-y-16">
+    <form method="post" action="/profile" class="space-y-5" th:aria-label="${t['Personal details']}">
+      <input type="hidden" name="_csrf" th:value="${csrf}">
+      <h2 class="font-serif text-3xl text-ink" th:text="${t['Personal details']}"></h2>
+      <div><label for="pf-first" class="eyebrow block mb-1" th:text="${t['First name']}"></label><input id="pf-first" name="firstName" required th:value="${profile.firstName}" th:class="${input}" autocomplete="given-name"></div>
+      <div><label for="pf-last" class="eyebrow block mb-1" th:text="${t['Last name']}"></label><input id="pf-last" name="lastName" required th:value="${profile.lastName}" th:class="${input}" autocomplete="family-name"></div>
+      <div><label for="pf-phone" class="eyebrow block mb-1" th:text="${t['Phone']}"></label><input id="pf-phone" name="phone" th:value="${profile.phone}" th:class="${input}" autocomplete="tel"></div>
+      <button type="submit" class="btn-solid" th:text="${t['Save']}">Save</button>
+    </form>
+
+    <form method="post" action="/profile/password" class="space-y-5" th:aria-label="${t['Password']}">
+      <input type="hidden" name="_csrf" th:value="${csrf}">
+      <h2 class="font-serif text-3xl text-ink" th:text="${t['Password']}"></h2>
+      <div><label for="pw-cur" class="eyebrow block mb-1" th:text="${t['Current password']}"></label><input id="pw-cur" name="currentPassword" type="password" autocomplete="current-password" required th:class="${input}"></div>
+      <div><label for="pw-new" class="eyebrow block mb-1" th:text="${t['New password (8+ characters)']}"></label><input id="pw-new" name="newPassword" type="password" autocomplete="new-password" required minlength="8" th:class="${input}"></div>
+      <button type="submit" class="btn-solid" th:text="${t['Change password']}">Change password</button>
+    </form>
+
+    <section>
+      <div class="flex items-baseline justify-between mb-5">
+        <h2 class="font-serif text-3xl text-ink" th:text="${t['Addresses']}"></h2>
+        <a href="/profile?address=new#addresses" class="text-xs tracking-[0.18em] uppercase underline hover:text-gold-dark" th:text="${t['Add']}">Add</a>
+      </div>
+      <form th:if="${editing != null}" id="addresses" method="post" action="/profile/addresses" class="space-y-4 border hairline p-5 mb-6 scroll-mt-28" th:aria-label="${t['Address form']}">
+        <input type="hidden" name="_csrf" th:value="${csrf}">
+        <input type="hidden" name="id" th:value="${editing.id}">
+        <input type="hidden" name="label" th:value="${editing.label}">
+        <input type="hidden" name="line2" th:value="${editing.line2}">
+        <input type="hidden" name="region" th:value="${editing.region}">
+        <input type="hidden" name="phone" th:value="${editing.phone}">
+        <div><label for="ad-rec" class="eyebrow block mb-1" th:text="${t['Recipient']}"></label><input id="ad-rec" name="recipient" required th:value="${editing.recipient}" th:class="${input}"></div>
+        <div><label for="ad-l1" class="eyebrow block mb-1" th:text="${t['Address']}"></label><input id="ad-l1" name="line1" required th:value="${editing.line1}" th:class="${input}"></div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label for="ad-city" class="eyebrow block mb-1" th:text="${t['City']}"></label><input id="ad-city" name="city" required th:value="${editing.city}" th:class="${input}"></div>
+          <div><label for="ad-post" class="eyebrow block mb-1" th:text="${t['Postal code']}"></label><input id="ad-post" name="postalCode" th:value="${editing.postalCode}" th:class="${input}"></div>
+        </div>
+        <div><label for="ad-country" class="eyebrow block mb-1" th:text="${t['Country']}"></label><input id="ad-country" name="country" required th:value="${editing.country}" th:class="${input}"></div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="defaultAddress" th:checked="${editing.defaultAddress == true}" class="accent-gold-dark"> <span th:text="${t['Use by default']}"></span></label>
+        <div class="flex gap-4"><button type="submit" class="btn-solid !py-3" th:text="${t['Save address']}">Save address</button><a href="/profile" class="text-sm underline self-center" th:text="${t['Cancel']}">Cancel</a></div>
+      </form>
+      <ul class="divide-y hairline border-y hairline">
+        <li th:if="${addresses.isEmpty()}" class="py-6 text-sm text-charcoal/60" th:text="${t['No saved addresses.']}"></li>
+        <li th:each="a : ${addresses}" class="py-4 text-sm flex justify-between gap-4">
+          <div>
+            <p class="text-ink"><th:block th:text="${a.recipient}"></th:block><span th:if="${a.defaultAddress == true}" class="ml-2 text-xs text-gold-dark" th:text="${t['default']}"></span></p>
+            <p class="text-charcoal/70" th:text="|${a.line1}, ${a.city}, ${a.country}|"></p>
+          </div>
+          <div class="flex gap-3 whitespace-nowrap items-start">
+            <a th:href="|/profile?address=${a.id}#addresses|" class="underline" th:text="${t['Edit']}">Edit</a>
+            <form method="post" th:action="@{/profile/addresses/{id}/delete(id=${a.id})}">
+              <input type="hidden" name="_csrf" th:value="${csrf}">
+              <button type="submit" class="underline text-red-700" th:text="${t['Delete']}">Delete</button>
+            </form>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="font-serif text-3xl text-ink mb-5" th:text="${t['Saved watches']}"></h2>
+      <p th:if="${favorites.isEmpty()}" class="text-sm text-charcoal/60" th:text="${t['Nothing saved yet. Use “Save” on any watch.']}"></p>
+      <ul th:unless="${favorites.isEmpty()}" class="space-y-4">
+        <li th:each="f : ${favorites}" class="flex items-center gap-4">
+          <div th:replace="~{fragments :: photo(${f.imageUrl}, '', 'w-16 shrink-0 aspect-square', '', 'center', false, false)}"></div>
+          <div class="flex-1"><a th:href="@{/product/{id}(id=${f.id})}" class="font-serif text-lg hover:text-gold-dark" th:text="${f.name}"></a><p class="text-sm text-charcoal/70" th:text="${fmt.moneyExact(f.price, f.currency)}"></p></div>
+          <form method="post" th:action="@{/profile/favorites/{id}/delete(id=${f.id})}">
+            <input type="hidden" name="_csrf" th:value="${csrf}">
+            <button type="submit" class="text-xs underline" th:text="${t['Remove']}">Remove</button>
+          </form>
+        </li>
+      </ul>
+    </section>
+
+    <!--/* Photos the customer kept from the virtual try-on. Only they can see them: tryon-service checks the owner. */-->
+    <section id="pruebas" class="lg:col-span-2 scroll-mt-28">
+      <h2 class="font-serif text-3xl text-ink mb-2" th:text="${t['My virtual try-ons']}"></h2>
+      <p class="text-sm text-charcoal/65 mb-6" th:text="${t['Photos you saved from the virtual try-on. Only you can see them.']}"></p>
+      <p th:if="${photos.isEmpty()}" class="text-sm text-charcoal/60" th:text="${t['You have not saved any try-on photos yet. Use “Try it on your wrist” on any watch.']}"></p>
+      <ul th:unless="${photos.isEmpty()}" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8">
+        <li th:each="p : ${photos}">
+          <div class="aspect-[4/5] overflow-hidden bg-ink/5">
+            <img th:src="@{/api/tryon/photos/{id}/image(id=${p.id})}" th:alt="|${t['Photo of the watch on your wrist']}: ${p.productName}|" loading="lazy" class="w-full h-full object-cover">
+          </div>
+          <a th:href="@{/product/{id}(id=${p.productId})}" class="block mt-3 font-serif text-lg leading-tight hover:text-gold-dark" th:text="${p.productName}"></a>
+          <p class="text-xs text-charcoal/60 mt-0.5" th:text="${p.brandName != null ? p.brandName + ' · ' + fmt.dateTime(p.createdAt) : fmt.dateTime(p.createdAt)}"></p>
+          <div class="mt-2 flex gap-4 text-xs">
+            <a th:href="@{/api/tryon/photos/{id}/image(id=${p.id})}" th:download="|cronos-tryon-${p.id}.jpg|" class="inline-flex items-center gap-1.5 underline hover:text-gold-dark">
+              <span th:utext="${@icons.svg('download', 13)}"></span> <span th:text="${t['Download']}"></span>
+            </a>
+            <form method="post" th:action="@{/profile/photos/{id}/delete(id=${p.id})}" th:data-confirm="${t['Delete this photo?']}">
+              <input type="hidden" name="_csrf" th:value="${csrf}">
+              <button type="submit" class="inline-flex items-center gap-1.5 underline text-red-700">
+                <span th:utext="${@icons.svg('trash-2', 13)}"></span> <span th:text="${t['Delete']}"></span>
+              </button>
+            </form>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="lg:col-span-2">
+      <h2 class="font-serif text-3xl text-ink mb-5" th:text="${t['Messages about your orders']}"></h2>
+      <ul class="divide-y hairline border-y hairline text-sm">
+        <li th:if="${notices.isEmpty()}" class="py-6 text-charcoal/60" th:text="${t['No messages yet.']}"></li>
+        <li th:each="n : ${notices}" class="py-3 flex justify-between gap-6">
+          <span><span class="text-ink" th:text="${n.subject}"></span><span class="block text-charcoal/60" th:text="${n.status == 'SENT' ? t['Sent by e-mail'] : (n.status == 'FAILED' ? t['E-mail could not be sent'] : t['Recorded in your account'])}"></span></span>
+          <span class="text-charcoal/60 whitespace-nowrap" th:text="${fmt.dateTime(n.createdAt)}"></span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

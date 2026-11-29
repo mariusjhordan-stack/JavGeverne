@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/maisons :: content})}">
+<body>
+<th:block th:fragment="content">
+<div>
+  <section th:replace="~{fragments :: pageHero('Maisons', ${t['The houses behind the']}, ${t['hands']}, null, ${notice}, ${heroImage}, 'center')}"></section>
+  <section class="max-w-[88rem] mx-auto px-6 lg:px-12 py-24 lg:py-36">
+    <ul class="divide-y hairline border-y hairline">
+      <li th:each="b : ${brands}" class="reveal">
+        <a th:href="@{/maisons/{slug}(slug=${b.slug})}" class="group grid grid-cols-1 lg:grid-cols-12 gap-6 items-baseline py-12">
+          <span class="lg:col-span-5 font-serif text-5xl lg:text-7xl text-ink group-hover:text-gold-dark group-hover:translate-x-3 transition-all duration-500" th:text="${b.name}"></span>
+          <span class="lg:col-span-5 text-charcoal/75 leading-relaxed" th:text="${t[b.description]}"></span>
+          <span class="lg:col-span-2 text-xs tracking-[0.2em] uppercase text-charcoal/60 lg:text-right" th:text="${b.country}"></span>
+        </a>
+      </li>
+    </ul>
+  </section>
+</div>
+</th:block>
+</body>
+</html>

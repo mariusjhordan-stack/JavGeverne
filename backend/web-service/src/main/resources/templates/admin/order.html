@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/order :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/order :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <p th:if="${order == null}"><th:block th:text="${t['Order not found.']}"></th:block> <a href="/admin/orders" class="underline" th:text="${t['Back']}"></a></p>
+  <div th:unless="${order == null}" data-testid="admin-order">
+    <a href="/admin/orders" class="inline-block mb-6 text-[0.6rem] font-medium tracking-[0.26em] uppercase text-charcoal/55 hover:text-gold-dark" th:text="|← ${t['Orders']}|"></a>
+    <div th:replace="~{admin/ui :: heading(${t['Order'] + ' ' + fmt.shortId(order.id)}, 4, ${fmt.dateTime(order.createdAt)}, ~{admin/order :: pill})}"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+      <section>
+        <h2 th:replace="~{admin/ui :: subHeading(${t['Customer']}, '')}"></h2>
+        <p class="text-sm text-ink" th:text="${order.userEmail}"></p>
+        <p class="text-sm text-charcoal/70 mt-2" th:text="${order.shippingAddress}"></p>
+        <h2 th:replace="~{admin/ui :: subHeading(${t['Items']}, 'mt-10')}"></h2>
+        <ul class="divide-y divide-ink/[0.06] bg-white/60 ring-1 ring-ink/[0.07] text-sm tabular">
+          <li th:each="i : ${order.items}" class="flex justify-between gap-4 px-5 py-3.5"><span class="text-ink"><th:block th:text="${i.productName}"></th:block> <span class="text-charcoal/55" th:text="|× ${i.quantity}|"></span></span><span th:text="${fmt.moneyExact(i.totalPrice, order.currency)}"></span></li>
+          <li class="flex justify-between items-baseline px-5 py-4 bg-cream/60"><span class="eyebrow" th:text="${t['Total']}"></span><span class="font-serif text-2xl text-ink" th:text="${fmt.moneyExact(order.total, order.currency)}"></span></li>
+        </ul>
+        <p class="text-sm mt-6 text-charcoal/80" th:text="|${t['Payment']}: ${order.paymentStatus != null ? t[#strings.toLowerCase(order.paymentStatus)] : t['none yet']}${order.paymentId != null ? ' · ' + order.paymentId : ''}|"></p>
+      </section>
+      <section>
+        <h2 th:replace="~{admin/ui :: subHeading(${t['Fulfilment']}, '')}"></h2>
+        <div th:if="${order.allowedNextStatuses != null && !order.allowedNextStatuses.isEmpty()}" class="flex flex-wrap gap-3 mb-8">
+          <form th:each="s : ${order.allowedNextStatuses}" method="post" th:action="@{/admin/orders/{id}/status(id=${order.id})}" data-busy-form>
+            <input type="hidden" name="_csrf" th:value="${csrf}">
+            <input type="hidden" name="status" th:value="${s}">
+            <button type="submit" th:class="${s == 'CANCELLED' ? 'border border-red-800/40 text-red-800 hover:bg-red-50 px-5 py-2.5 text-[0.66rem] font-medium tracking-[0.22em] uppercase transition-colors' : 'btn-solid !py-3 !px-6'}"
+                    th:text="|${t['Mark']} ${t[#strings.toLowerCase(fmt.statusLabel(s))]}|"></button>
+          </form>
+        </div>
+        <p th:unless="${order.allowedNextStatuses != null && !order.allowedNextStatuses.isEmpty()}" class="text-sm text-charcoal/70 mb-8" th:text="${t['No manual steps are available. Payment states are set automatically by the payment process.']}"></p>
+        <h2 th:replace="~{admin/ui :: subHeading(${t['History']}, '')}"></h2>
+        <ol class="relative text-sm border-l border-gold-dark/30 ml-1.5 space-y-5">
+          <li th:each="h, s : ${order.history}" class="relative pl-6">
+            <span class="absolute -left-[5px] top-1.5 w-[9px] h-[9px] rounded-full ring-2 ring-bone" th:classappend="${s.last} ? 'bg-gold' : 'bg-gold-dark/50'" aria-hidden="true"></span>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <th:block th:replace="~{admin/ui :: status(${h.to}, null)}"></th:block>
+              <span class="text-xs text-charcoal/55 tabular" th:text="${fmt.dateTime(h.at)}"></span>
+            </div>
+            <p class="text-xs text-charcoal/60 mt-1.5" th:text="${h.actor}"></p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </div>
+</div>
+
+<th:block th:fragment="pill"><th:block th:replace="~{admin/ui :: status(${order.status}, 'admin-order-status')}"></th:block></th:block>
+</body>
+</html>

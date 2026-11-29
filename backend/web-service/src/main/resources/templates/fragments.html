@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<!--/* Pieces shared by several pages. */-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* The house wordmark. light: on a dark background. */-->
+<a th:fragment="wordmark(light, center)" href="/" th:aria-label="${t['Cronos Genève, home']}"
+   class="group inline-flex flex-col leading-none" th:classappend="${(center ? 'items-center' : 'items-start') + ' ' + (light ? 'text-[#f7f3ec]' : 'text-ink')}" data-wordmark-link>
+  <span class="font-serif text-[1.55rem] sm:text-[1.7rem] tracking-[0.34em] -mr-[0.34em] font-normal">CRONOS</span>
+  <span class="mt-1 flex items-center gap-2 text-[0.55rem] tracking-[0.42em] uppercase text-gold">
+    <span class="h-px w-4 bg-current opacity-60" aria-hidden="true"></span>
+    <span class="font-serif normal-case italic text-[0.85rem] tracking-[0.18em]">Genève</span>
+    <span class="h-px w-4 bg-current opacity-60" aria-hidden="true"></span>
+  </span>
+</a>
+
+<!--/* Opening of a section, numbered like the hours of a dial. */-->
+<div th:fragment="sectionMark(hour, label, light, extra)" class="flex items-center gap-5" th:classappend="${extra}">
+  <span th:if="${hour != null && hour > 0}" class="numeral text-2xl leading-none" th:classappend="${light} ? '!text-gold' : ''" aria-hidden="true" th:text="${@draw.roman(hour)}">I</span>
+  <span class="section-line h-px w-10" th:classappend="${light} ? 'bg-gold/50' : 'bg-gold-dark/40'" aria-hidden="true"></span>
+  <p class="eyebrow" th:classappend="${light} ? 'eyebrow-light' : ''" th:text="${label}">Label</p>
+</div>
+
+<!--/* A photograph with a request-free fallback. parallax: drifts a little slower than the page. */-->
+<div th:fragment="photo(src, alt, extra, imgClass, position, eager, parallax)" class="photo"
+     th:classappend="${(src == null ? 'photo-empty ' : '') + (parallax ? 'photo-parallax ' : '') + extra}" th:attr="data-parallax=${parallax ? '' : null}">
+  <img th:if="${src != null}" th:src="${src}" th:alt="${alt}" th:attr="loading=${eager ? 'eager' : 'lazy'}" decoding="async" th:class="${imgClass}" th:style="|object-position: ${position}|">
+</div>
+
+<!--/* Full-bleed opening for editorial pages. The navbar is transparent over it. */-->
+<section th:fragment="pageHero(eyebrow, before, gold, after, intro, image, position)" class="relative bg-ink text-white min-h-[70svh] flex items-end overflow-hidden">
+  <div th:replace="~{fragments :: photo(${image}, '', 'absolute inset-0 !bg-ink', 'opacity-60', ${position}, true, true)}"></div>
+  <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/20" aria-hidden="true"></div>
+  <div class="reveal reveal-fade relative z-10 max-w-[88rem] w-full mx-auto px-6 lg:px-12 pb-16 lg:pb-24 pt-40">
+    <div th:replace="~{fragments :: sectionMark(null, ${t[eyebrow]}, true, 'mb-8')}"></div>
+    <h1 class="display text-5xl sm:text-6xl lg:text-8xl max-w-4xl"><th:block th:text="${before}"></th:block><th:block th:if="${gold != null}"> <em class="text-gold" th:text="${gold}"></em></th:block><th:block th:if="${after != null}" th:text="${' ' + after}"></th:block></h1>
+    <p th:if="${intro != null}" class="text-[#f7f3ec]/75 leading-relaxed max-w-xl mt-8" th:text="${t[intro]}"></p>
+    <div class="minute-track minute-track-light mt-14 max-w-xl" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!--/* A watch presented like a piece in a display case. */-->
+<a th:fragment="productCard(p, ratio, big, testId)" th:href="@{/product/{id}(id=${p.id})}" class="group block" th:attr="data-testid=${testId}"
+   th:with="second=${@draw.secondImage(p)}">
+  <div class="spotlight relative overflow-hidden transition-shadow duration-700 ease-[var(--ease-lux)] group-hover:shadow-[0_30px_50px_-30px_rgba(16,14,11,0.5)]"
+       th:style="|aspect-ratio: ${ratio}|" th:data-cursor="${t['Discover']}">
+    <img th:if="${p.imageUrl != null}" th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy" decoding="async"
+         class="absolute inset-0 h-full w-full object-cover mix-blend-multiply transition-[transform,opacity] duration-[1600ms] ease-[var(--ease-lux)] group-hover:scale-[1.04]"
+         th:classappend="${second != null} ? 'group-hover:opacity-0' : ''">
+    <img th:if="${second != null}" th:src="${second}" alt="" aria-hidden="true" loading="lazy" decoding="async"
+         class="absolute inset-0 h-full w-full object-cover mix-blend-multiply opacity-0 scale-[1.08] transition-[transform,opacity] duration-[1400ms] ease-[var(--ease-lux)] group-hover:opacity-100 group-hover:scale-100">
+    <span class="pointer-events-none absolute inset-3 border border-gold-dark/0 transition-all duration-700 ease-[var(--ease-lux)] group-hover:inset-4 group-hover:border-gold-dark/35" aria-hidden="true"></span>
+    <span class="pointer-events-none absolute inset-x-4 bottom-4 hidden [@media(hover:hover)]:flex items-center justify-between gap-3 bg-ink/90 px-4 py-3 text-[0.58rem] font-medium tracking-[0.28em] uppercase text-gold-light opacity-0 translate-y-3 transition-all duration-700 ease-[var(--ease-lux)] group-hover:opacity-100 group-hover:translate-y-0" aria-hidden="true">
+      <th:block th:text="${t['Discover the piece']}"></th:block>
+      <span class="h-px w-8 bg-gold/70"></span>
+    </span>
+    <span th:if="${p.stock != null && p.stock <= 0}" class="absolute left-4 top-4 bg-bone/90 px-3 py-1.5 text-[0.6rem] tracking-[0.24em] uppercase text-charcoal" th:text="${t['Currently unavailable']}"></span>
+  </div>
+  <div class="pt-5">
+    <div class="flex items-center gap-3">
+      <p class="eyebrow" th:text="${p.brandName}">Maison</p>
+      <span class="h-px flex-1 bg-gold-dark/20 origin-left scale-x-50 transition-transform duration-700 ease-[var(--ease-lux)] group-hover:scale-x-100" aria-hidden="true"></span>
+    </div>
+    <h3 class="font-serif leading-tight text-ink mt-2 transition-colors group-hover:text-gold-dark" th:classappend="${big} ? 'text-3xl lg:text-4xl' : 'text-[1.55rem]'" th:text="${p.name}">Name</h3>
+    <div class="mt-2 flex items-baseline justify-between gap-4 text-sm">
+      <span class="text-[0.65rem] tracking-[0.2em] uppercase text-charcoal/55 truncate" th:text="${p.referenceNumber != null && p.referenceNumber != '' ? t['Ref.'] + ' ' + p.referenceNumber : p.categoryName}"></span>
+      <span class="tabular text-ink whitespace-nowrap" th:text="${fmt.money(p.price, p.currency)}">$0</span>
+    </div>
+  </div>
+</a>
+
+<!--/* The maisons as a slow ribbon of engraved names. Drawn twice so the loop never shows a seam. */-->
+<section th:fragment="marquee(brands)" th:aria-label="${t['The maisons']}" class="relative bg-ink text-[#f7f3ec] py-7 lg:py-9 border-b border-gold/15">
+  <div class="minute-track minute-track-light absolute top-0 inset-x-0 opacity-40" aria-hidden="true"></div>
+  <div class="marquee overflow-hidden">
+    <div class="marquee-track">
+      <ul th:each="copy : ${ {false, true} }" class="flex items-center shrink-0" th:attr="aria-hidden=${copy ? 'true' : null}">
+        <li th:each="b : ${brands}" class="flex items-center">
+          <a th:href="@{/maisons/{slug}(slug=${b.slug})}" th:attr="tabindex=${copy ? '-1' : null}" class="group flex items-baseline gap-3 px-7 lg:px-11 py-2 whitespace-nowrap">
+            <span class="font-serif italic font-light text-[1.9rem] lg:text-[2.7rem] leading-none text-[#f7f3ec]/80 transition-colors duration-500 group-hover:text-gold-light" th:text="${b.name}">Maison</span>
+            <sup th:if="${b.productCount != null && b.productCount > 0}" class="tabular text-[0.6rem] tracking-[0.2em] text-gold/60 transition-colors group-hover:text-gold" th:text="${@draw.pad(b.productCount)}">01</sup>
+          </a>
+          <span class="w-1.5 h-1.5 rotate-45 bg-gold/60 shrink-0" aria-hidden="true"></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!--/* Order progress, step by step. */-->
+<ol th:fragment="timeline(timeline)" class="grid grid-cols-2 sm:grid-cols-6 gap-y-6" data-testid="order-timeline" th:aria-label="${t['Order progress']}">
+  <li th:each="step : ${timeline.steps}" class="relative pr-4" th:attr="aria-current=${step.current ? 'step' : null}">
+    <div class="flex items-center mb-3">
+      <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs border"
+            th:classappend="${step.done} ? 'bg-navy border-navy text-white' : (${step.current} ? 'border-gold-dark text-gold-dark' : 'border-gray-300 text-gray-500')">
+        <th:block th:if="${step.done}" th:utext="${@icons.svg('check', 14)}"></th:block>
+        <th:block th:unless="${step.done}" th:text="${step.number}">1</th:block>
+      </span>
+      <span th:unless="${step.last}" class="hidden sm:block flex-1 h-px ml-2" th:classappend="${step.lineDone} ? 'bg-navy' : 'bg-gray-300'"></span>
+    </div>
+    <p class="text-sm" th:classappend="${step.done || step.current} ? 'text-navy font-medium' : 'text-gray-500'" th:text="${t[step.label]}">Step</p>
+    <p th:if="${step.at != null && (step.done || step.current)}" class="text-xs text-gray-500 mt-0.5" th:text="${fmt.dateTime(step.at)}"></p>
+  </li>
+</ol>
+
+<!--/* Technical sheet of a watch, set out like the certificate that comes in the box. */-->
+<section th:fragment="specSheet(specs)" aria-labelledby="specs-title">
+  <div class="flex items-center gap-4 mb-5">
+    <span class="h-px w-8 bg-gold-dark/40" aria-hidden="true"></span>
+    <h2 id="specs-title" class="eyebrow !font-sans" th:text="${t['Technical sheet']}">Technical sheet</h2>
+  </div>
+  <div class="relative bg-white/60 ring-1 ring-ink/[0.07]">
+    <span class="absolute inset-[5px] border border-gold-dark/15 pointer-events-none" aria-hidden="true"></span>
+    <div class="relative flex items-center justify-between gap-4 px-6 pt-6 pb-5 border-b border-gold-dark/15">
+      <div class="min-w-0">
+        <th:block th:if="${specs.reference != null}">
+          <p class="text-[0.58rem] font-medium tracking-[0.28em] uppercase text-gold-dark" th:text="${t['Reference']}">Reference</p>
+          <p class="font-serif text-2xl text-ink tabular mt-1 break-all" th:text="${specs.reference}"></p>
+        </th:block>
+        <p th:if="${specs.diameter != null}" class="text-xs text-charcoal/55 mt-3" th:text="${t['Drawn to scale against a 40 mm case']}"></p>
+      </div>
+      <div class="flex flex-col items-center text-gold-dark">
+        <th:block th:utext="${@draw.caseSize(specs.diameter)}"></th:block>
+        <span th:if="${specs.diameter != null}" class="font-serif text-lg text-ink tabular -mt-1" th:text="${specs.diameter}"></span>
+      </div>
+    </div>
+    <div class="relative px-6 py-2">
+      <div th:each="group, g : ${specs.groups}" class="py-4" th:classappend="${g.index > 0} ? 'border-t border-ink/[0.06]' : ''">
+        <h3 class="flex items-baseline gap-3 mb-2">
+          <span class="numeral text-base w-6" aria-hidden="true" th:text="${@draw.roman(g.count)}">I</span>
+          <span class="font-serif text-lg text-ink" th:text="${t[group.title]}"></span>
+        </h3>
+        <dl>
+          <div th:each="row : ${group.rows}" class="grid grid-cols-[1fr_auto] items-baseline gap-4 py-2 pl-9 text-sm">
+            <dt class="text-charcoal/60" th:text="${t[row.label]}"></dt>
+            <dd class="text-ink text-right first-letter:uppercase">
+              <span th:if="${row.swatch != null}" class="inline-flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full ring-1 ring-ink/20 shadow-inner" th:style="|background: ${row.swatch}|" aria-hidden="true"></span>
+                <span th:text="${t[row.value]}"></span>
+              </span>
+              <th:block th:if="${row.swatch == null}" th:text="${row.translate ? t[row.value] : row.value}"></th:block>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!--/* The site footer. */-->
+<footer th:fragment="footer" class="guilloche text-[#f7f3ec]/65 mt-auto relative overflow-hidden">
+  <div class="max-w-[88rem] mx-auto px-6 lg:px-12 pt-24 pb-10 relative">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+      <div class="lg:col-span-5">
+        <a th:replace="~{fragments :: wordmark(true, false)}"></a>
+        <p class="font-serif font-light text-4xl lg:text-5xl text-[#f7f3ec] leading-[1.05] max-w-md mt-12" th:text="${t['Time, kept with conviction.']}"></p>
+        <p class="text-sm leading-relaxed max-w-sm mt-6" th:text="${t['A curated house of Swiss timepieces, presented with the patience the craft deserves.']}"></p>
+      </div>
+      <div th:each="column, s : ${ {{'Explore', {{'/collection','The collection'},{'/collections','Collections'},{'/maisons','Maisons'},{'/compare','Compare'}}}, {'The house', {{'/heritage','Heritage'},{'/craftsmanship','Craftsmanship'},{'/orders','Order history'},{'/profile','Account'}}}} }"
+           class="lg:col-span-2" th:classappend="${s.first} ? 'lg:col-start-7' : ''">
+        <nav th:aria-label="${t[column[0]]}">
+          <p class="eyebrow eyebrow-light mb-6" th:text="${t[column[0]]}"></p>
+          <ul class="space-y-3.5 text-sm">
+            <li th:each="link : ${column[1]}"><a class="inline-block hover:text-gold hover:translate-x-1 transition-all duration-300" th:href="${link[0]}" th:text="${t[link[1]]}"></a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="lg:col-span-2">
+        <p class="eyebrow eyebrow-light mb-6" th:text="${t['Geneva time']}">Geneva time</p>
+        <p class="font-serif font-light text-5xl text-[#f7f3ec] tabular" data-geneva-clock th:text="${@draw.genevaClock(false)}">12:00</p>
+        <p class="text-xs mt-3 leading-relaxed" th:text="${t['Every page of this house keeps Swiss time.']}"></p>
+      </div>
+    </div>
+    <div class="minute-track minute-track-light mt-20" aria-hidden="true"></div>
+    <div class="pt-8 text-xs leading-relaxed text-[#f7f3ec]/50 space-y-2 lg:flex lg:justify-between lg:gap-16 lg:space-y-0">
+      <p class="shrink-0">&copy; <span th:text="${year}">2026</span> Cronos Genève. <span th:text="${t['Academic demonstration project.']}"></span></p>
+      <p class="max-w-3xl lg:text-right" th:text="${t['Rolex, Omega and TAG Heuer are trademarks of their respective owners. This site is not affiliated with, endorsed or sponsored by any of them, and no real purchase is possible.']}"></p>
+    </div>
+  </div>
+  <div class="relative mt-16 lg:mt-20 px-6 text-center" aria-hidden="true">
+    <p class="footer-signature">CRONOS</p>
+    <p class="mt-5 flex items-center justify-center gap-5 font-serif italic font-light text-xl lg:text-2xl tracking-[0.32em] text-gold/55">
+      <span class="h-px w-10 lg:w-16 bg-gold/35"></span>Genève<span class="h-px w-10 lg:w-16 bg-gold/35"></span>
+    </p>
+  </div>
+  <div class="pb-28 sm:pb-12"></div>
+</footer>
+
+<!--/* The watch advisor: a launcher keeping Geneva time and the chat panel. advisor.js gives it life. */-->
+<th:block th:fragment="advisorLauncher">
+  <button type="button" data-advisor-launcher aria-expanded="false" aria-controls="advisor-panel" th:aria-label="${t['Watch advisor']}"
+          class="advisor-launcher group fixed z-40 bottom-5 right-5 h-16 pl-2 pr-2 sm:pr-7 items-center gap-4 rounded-full guilloche text-[#f7f3ec] shadow-[0_18px_50px_rgba(16,14,11,0.45)] ring-1 ring-gold/45 hover:ring-gold transition-shadow inline-flex">
+    <span class="relative inline-flex">
+      <span data-when-open hidden class="w-12 h-12 rounded-full bg-gold text-ink inline-flex items-center justify-center" th:utext="${@icons.svg('x', 19, '', 1.5)}"></span>
+      <span data-when-closed th:utext="${@draw.miniDial(48, true, true, 'transition-transform duration-700 group-hover:rotate-[8deg]')}"></span>
+      <span class="absolute -right-[5px] top-1/2 -translate-y-1/2 w-[5px] h-3 rounded-r-sm bg-gradient-to-b from-gold-light to-gold-dark" aria-hidden="true"></span>
+    </span>
+    <span class="hidden sm:flex flex-col items-start leading-none">
+      <span class="text-[0.55rem] tracking-[0.32em] uppercase text-gold/80 mb-1.5" th:text="${t['Concierge']}">Concierge</span>
+      <span class="font-serif text-lg"><span data-when-closed th:text="${t['Ask the advisor']}">Ask the advisor</span><span data-when-open hidden th:text="${t['Close']}">Close</span></span>
+    </span>
+  </button>
+
+  <section id="advisor-panel" role="dialog" th:aria-label="${t['Watch advisor']}" hidden data-advisor-panel
+           class="advisor-panel fixed z-50 inset-0 sm:inset-auto sm:bottom-[6.5rem] sm:right-5 sm:w-[27rem] sm:h-[min(44rem,calc(100svh-8.5rem))] flex flex-col overflow-hidden bg-bone sm:ring-1 sm:ring-gold-dark/30 shadow-[0_40px_100px_rgba(16,14,11,0.45)]">
+    <header class="guilloche text-[#f7f3ec] relative">
+      <div class="pl-5 pr-3 pt-5 pb-4 flex items-center gap-4">
+        <span class="relative shrink-0">
+          <th:block th:utext="${@draw.miniDial(52, true, true, '')}"></th:block>
+          <span class="absolute -right-[5px] top-1/2 -translate-y-1/2 w-[5px] h-3 rounded-r-sm bg-gradient-to-b from-gold-light to-gold-dark" aria-hidden="true"></span>
+        </span>
+        <div class="flex-1 min-w-0">
+          <p class="text-[0.56rem] tracking-[0.34em] uppercase text-gold/80" th:text="|${t['Concierge']} · ${t['Geneva']}|"></p>
+          <p class="font-serif text-[1.55rem] font-light leading-tight mt-1" th:text="${t['Cronos advisor']}">Cronos advisor</p>
+          <p class="text-[0.7rem] text-[#f7f3ec]/55 mt-0.5 flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" aria-hidden="true"></span><span th:text="${t['AI assistant · watches only']}"></span></p>
+        </div>
+        <button type="button" data-advisor-reset hidden th:aria-label="${t['New conversation']}" th:title="${t['New conversation']}"
+                class="inline-flex w-10 h-10 items-center justify-center rounded-full text-[#f7f3ec]/60 hover:text-gold-light hover:bg-white/5 transition-colors" th:utext="${@icons.svg('rotate-ccw', 16)}"></button>
+        <button type="button" data-advisor-close th:aria-label="${t['Close']}"
+                class="inline-flex w-10 h-10 items-center justify-center rounded-full text-[#f7f3ec]/60 hover:text-gold-light hover:bg-white/5 transition-colors" th:utext="${@icons.svg('x', 19, '', 1.5)}"></button>
+      </div>
+      <div class="minute-track minute-track-light !opacity-60 mx-5" aria-hidden="true"></div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto overscroll-contain px-6 py-7 text-[0.92rem] leading-relaxed" role="log" aria-live="polite" data-advisor-log>
+      <div data-advisor-welcome>
+        <p class="display text-[2.1rem] text-ink text-balance"><span th:text="${t['Let us find']}"></span> <em class="text-gold-dark" th:text="${t['your watch']}"></em></p>
+        <p class="mt-4 text-charcoal/75" th:text="${t['Welcome. I will help you find your watch. About how much would you like to spend?']}"></p>
+        <p class="eyebrow mt-8 mb-2" th:text="${t['Begin with']}">Begin with</p>
+        <ol class="border-t hairline" th:with="budgets=${currency == 'PEN' ? {10000, 20000} : (currency == 'EUR' ? {2500, 5000} : {3000, 6000})}">
+          <li th:each="s, i : ${ {{'My budget is under {amount}','wallet','0'},{'I have around {amount}','wallet','1'},{'I want a dive watch','waves',''},{'It is a gift','gift',''},{'Automatic or quartz?','timer',''},{'How do I buy?','shopping-bag',''}} }"
+              th:with="label=${s[2] == '' ? t[s[0]] : #strings.replace(t[s[0]], '{amount}', fmt.amountIn(s[2] == '0' ? budgets[0] : budgets[1], currency))}">
+            <button type="button" th:data-advisor-starter="${label}" class="group w-full grid grid-cols-[2rem_1fr_auto] items-center gap-3 py-3.5 border-b hairline text-left text-ink hover:bg-cream/60 transition-colors">
+              <span class="numeral text-base text-center" aria-hidden="true" th:text="${@draw.roman(i.count)}">I</span>
+              <span class="text-[0.92rem]" th:text="${label}"></span>
+              <span th:utext="${@icons.svg(s[1], 16, 'text-gold-dark/60 mr-2 transition-transform duration-500 group-hover:translate-x-[-4px] group-hover:text-gold-dark', 1.4)}"></span>
+            </button>
+          </li>
+        </ol>
+      </div>
+      <div class="space-y-6" data-advisor-messages></div>
+      <p role="status" hidden data-advisor-busy class="mt-6 border-l border-gold-dark/45 pl-4 flex items-center gap-3 text-charcoal/75">
+        <svg viewBox="-12 -12 24 24" width="22" height="22" class="balance-wheel text-gold-dark" aria-hidden="true">
+          <circle r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <line x1="-9" y1="0" x2="9" y2="0" stroke="currentColor" stroke-width="1"/>
+          <line x1="0" y1="-9" x2="0" y2="9" stroke="currentColor" stroke-width="1"/>
+          <circle r="1.6" fill="currentColor"/>
+        </svg>
+        <span class="italic font-serif text-base" th:text="${t['Looking through the collection…']}"></span>
+      </p>
+      <div role="alert" hidden data-advisor-error class="mt-6 border-l-2 border-red-800 bg-red-50/70 text-red-900 px-4 py-3">
+        <p data-advisor-error-text></p>
+        <button type="button" data-advisor-retry class="mt-2 text-[0.62rem] font-medium tracking-[0.2em] uppercase border-b border-red-900/40" th:text="${t['Try again']}">Try again</button>
+      </div>
+    </div>
+
+    <form data-advisor-form class="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] bg-bone">
+      <div class="minute-track mb-3" aria-hidden="true"></div>
+      <div class="flex items-center gap-3 border-b border-ink/25 focus-within:border-gold-dark transition-colors">
+        <input data-advisor-input maxlength="600" th:aria-label="${t['Your message']}" th:placeholder="${t['Budget, style, occasion…']}" autocomplete="off"
+               class="flex-1 min-w-0 py-3 text-base sm:text-[0.95rem] bg-transparent outline-none placeholder:text-charcoal/50 placeholder:italic placeholder:font-serif">
+        <button type="submit" disabled data-advisor-send th:aria-label="${t['Send']}"
+                class="advisor-crown w-11 h-11 mb-1.5 shrink-0 inline-flex items-center justify-center rounded-full text-ink disabled:opacity-35 transition-transform duration-500 enabled:hover:rotate-90">
+          <th:block th:utext="${@icons.svg('arrow-up', 17)}"></th:block>
+        </button>
+      </div>
+    </form>
+  </section>
+  <script type="module" src="/assets/js/advisor.js"></script>
+</th:block>
+
+<!--/* Sign in with Google: the pop-up runs in the page (google.js), the server opens the session. */-->
+<th:block th:fragment="googleButton(from)">
+  <button type="button" data-google-signin th:data-from="${from}"
+          class="w-full flex items-center justify-center gap-3 rounded-full border border-[#747775] bg-white text-[#1f1f1f] py-3 text-sm font-medium hover:bg-[#f7f8f8] transition-colors disabled:opacity-60">
+    <span data-busy hidden th:utext="${@icons.svg('loader-2', 18, 'animate-spin')}"></span>
+    <svg data-idle width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
+    <span th:text="${t['Continue with Google']}">Continue with Google</span>
+  </button>
+  <script type="module" src="/assets/js/google.js"></script>
+</th:block>
+
+<!--/* Pagination: previous / page x of y / next, keeping the other query parameters. */-->
+<nav th:fragment="pager(page, totalPages, base)" th:if="${totalPages > 1}" class="mt-16 flex items-center justify-center gap-8 text-sm" th:aria-label="${t['Pagination']}">
+  <a th:if="${page > 0}" th:href="|${base}${#strings.contains(base, '?') ? '&' : '?'}page=${page - 1}|" class="inline-flex items-center gap-2 hover:text-gold-dark" rel="prev">
+    <span th:utext="${@icons.svg('chevron-left', 16)}"></span><span th:text="${t['Previous']}">Previous</span>
+  </a>
+  <span class="tabular text-charcoal/70" th:text="|${page + 1} / ${totalPages}|">1 / 2</span>
+  <a th:if="${page + 1 < totalPages}" th:href="|${base}${#strings.contains(base, '?') ? '&' : '?'}page=${page + 1}|" class="inline-flex items-center gap-2 hover:text-gold-dark" rel="next">
+    <span th:text="${t['Next']}">Next</span><span th:utext="${@icons.svg('chevron-right', 16)}"></span>
+  </a>
+</nav>
+
+</body>
+</html>

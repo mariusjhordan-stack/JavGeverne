@@ -1,6 +1,7 @@
 package com.cronos.auth.controller;
 
 import com.cronos.auth.dto.*;
+import com.cronos.auth.security.GoogleTokenVerifier;
 import com.cronos.auth.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.Map;
 
 @RestController
@@ -16,8 +19,10 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final GoogleTokenVerifier googleTokens;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, GoogleTokenVerifier googleTokens) {
+        this.googleTokens = googleTokens;
         this.authService = authService;
     }
 
@@ -41,6 +46,15 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Invalid email or password"));
         }
+    }
+
+    @PostMapping("/google")
+    public AuthResponse google(@RequestBody Map<String, String> request) {
+        String idToken = request.get("idToken");
+        if (idToken == null || idToken.isBlank() || idToken.length() > 8192) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Google token is required");
+        }
+        return authService.loginWithGoogle(googleTokens.verify(idToken));
     }
 
     @PostMapping("/refresh")

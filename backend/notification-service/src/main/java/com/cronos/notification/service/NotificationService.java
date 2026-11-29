@@ -10,11 +10,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import java.util.List;
 import java.util.UUID;
 
@@ -42,7 +45,7 @@ public class NotificationService {
     }
 
     /** Always records the notification; the stored status says what really happened to the e-mail. */
-    public View send(UUID userId, String userEmail, String type, String subject, String body, UUID orderId) {
+    public View send(UUID userId, String userEmail, String type, String subject, String body, String htmlBody, UUID orderId) {
         Notification.Type parsed;
         try {
             parsed = Notification.Type.valueOf(type);
@@ -54,14 +57,29 @@ public class NotificationService {
             notification.setStatus(Notification.Status.SKIPPED);
         } else {
             try {
-                SimpleMailMessage message = new SimpleMailMessage();
-                message.setFrom(from);
-                message.setTo(userEmail);
-                message.setSubject(subject);
-                message.setText(body);
-                mailSender.send(message);
+                if (htmlBody == null || htmlBody.isBlank()) {
+                    SimpleMailMessage message = new SimpleMailMessage();
+                    message.setFrom(from);
+                    message.setTo(userEmail);
+                    message.setSubject(subject);
+                    message.setText(body);
+                    mailSender.send(message);
+                } else {
+                    MimeMessage message = mailSender.createMimeMessage();
+                    MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+                    helper.setFrom(from);
+                    helper.setTo(userEmail);
+                    helper.setSubject(subject);
+                    helper.setText(body, htmlBody);
+                    mailSender.send(message);
+                }
                 notification.setStatus(Notification.Status.SENT);
                 notification.setSentAt(LocalDateTime.now());
+            } catch (MessagingException e) {
+                String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                notification.setStatus(Notification.Status.FAILED);
+                notification.setError(reason.length() > 500 ? reason.substring(0, 500) : reason);
+                log.warn("E-mail for notification {} could not be composed: {}", notification.getId(), reason);
             } catch (RuntimeException e) {
                 String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 notification.setStatus(Notification.Status.FAILED);

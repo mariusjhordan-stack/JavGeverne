@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/home :: content})}">
+<body>
+<th:block th:fragment="content">
+<div>
+  <!--/* Hero: a working dial keeping Geneva time */-->
+  <section class="guilloche relative min-h-[100svh] text-[#f7f3ec] overflow-hidden flex items-center">
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_50%,transparent_0%,rgba(16,14,11,0.55)_70%)]" aria-hidden="true"></div>
+    <div class="hero-glint" aria-hidden="true"></div>
+    <div class="relative z-10 max-w-[88rem] w-full mx-auto px-6 lg:px-12 pt-36 pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-6 xl:col-span-5 relative z-10 order-2 lg:order-1">
+        <p class="eyebrow eyebrow-light mb-8 rise-in" th:text="${t['Genève · Since 1987']}"></p>
+        <h1 class="display text-[3.6rem] sm:text-7xl xl:text-[7.4rem]">
+          <span class="line-mask"><span class="line-mask-in" th:text="${t['The patience']}"></span></span>
+          <span class="line-mask"><span class="line-mask-in line-mask-2"><em class="gilded" th:text="${t['of precision']}"></em></span></span>
+        </h1>
+        <p class="text-[#f7f3ec]/70 leading-relaxed mt-10 max-w-md rise-in rise-in-2" th:text="${t['A considered selection of Swiss timepieces, chosen for how they are made and how long they will be loved.']}"></p>
+        <div class="flex flex-wrap items-center gap-x-10 gap-y-6 mt-12 rise-in rise-in-3">
+          <a href="/collection" class="btn-solid btn-gold" th:text="${t['Enter the collection']}"></a>
+          <a href="/heritage" class="btn-line text-[#f7f3ec]"><span th:text="${t['Read the story']}"></span> <span th:utext="${@icons.svg('arrow-right', 14)}"></span></a>
+        </div>
+      </div>
+      <div class="lg:col-span-6 xl:col-span-7 order-1 lg:order-2 flex flex-col items-center">
+        <th:block th:utext="${@draw.dialHero('dial-in w-[min(84vw,30rem)] lg:w-[min(46vw,44rem)] drop-shadow-[0_40px_60px_rgba(0,0,0,0.6)]')}"></th:block>
+        <p class="mt-6 text-[0.62rem] tracking-[0.36em] uppercase text-[#f7f3ec]/55">
+          <span th:text="${t['Geneva time']}"></span> <span class="tabular text-gold ml-2" data-geneva-clock data-seconds th:text="${@draw.genevaClock(true)}"></span>
+        </p>
+      </div>
+    </div>
+    <th:block th:utext="${@draw.seal('Cronos · ' + t['Genève · Since 1987'] + ' · ' + t['Geneva time'] + ' · ', 'hidden xl:block absolute top-36 right-12 z-10 w-32 text-gold/85 rise-in rise-in-3')}"></th:block>
+    <a href="#selected" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-3 text-[0.58rem] tracking-[0.4em] uppercase text-[#f7f3ec]/55 hover:text-gold transition-colors">
+      <span th:text="${t['Discover']}"></span> <span th:utext="${@icons.svg('arrow-down', 14, 'animate-bounce motion-reduce:animate-none')}"></span>
+    </a>
+  </section>
+
+  <th:block th:if="${!brands.isEmpty()}"><section th:replace="~{fragments :: marquee(${brands})}"></section></th:block>
+
+  <!--/* The watch in motion: rendered frames played by the scroll. */-->
+  <section class="watch-story relative" th:aria-label="${t['The watch in motion']}" data-watch-story>
+    <div class="sticky top-0 h-[100svh] bg-bone overflow-hidden flex items-center justify-center">
+      <canvas role="img" th:aria-label="${t['Three-dimensional model of a steel dive watch']}" class="absolute inset-0 w-full h-full mix-blend-multiply"></canvas>
+      <div th:each="c : ${ {{'0','0.28','left','The turn','Every angle, another light',''},{'0.3','0.385','right','The dial and profile','Detail that stops time',''},{'0.61','0.78','left','The parts','Seen from the inside',''},{'0.82','1.01','right','The piece','Submariner Date','link'}} }"
+           th:data-from="${c[0]}" th:data-to="${c[1]}" data-chapter
+           class="opacity-0 absolute inset-x-6 bottom-28 text-center transition-opacity duration-500 md:bottom-auto md:inset-x-auto md:top-1/2 md:-translate-y-1/2 md:w-60 xl:w-72 md:text-left"
+           th:classappend="${c[2] == 'left'} ? 'md:left-12 2xl:left-28' : 'md:right-12 2xl:right-28'">
+        <p class="eyebrow mb-4" th:text="${t[c[3]]}"></p>
+        <h2 class="display text-4xl lg:text-5xl text-ink" th:text="${t[c[4]]}"></h2>
+        <a th:if="${c[5] == 'link'}" href="/product/a1b2c3d4-0001-4000-8000-000000000001" class="btn-line text-ink mt-8"><span th:text="${t['Discover the piece']}"></span> <span th:utext="${@icons.svg('arrow-right', 14)}"></span></a>
+      </div>
+    </div>
+  </section>
+
+  <!--/* I. Featured pieces */-->
+  <section id="selected" class="max-w-[88rem] mx-auto px-6 lg:px-12 py-28 lg:py-40 scroll-mt-24">
+    <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-20">
+      <div class="lg:col-span-7">
+        <div th:replace="~{fragments :: sectionMark(1, ${t['This season']}, false, 'mb-8')}"></div>
+        <h2 class="display text-5xl lg:text-[5.5rem] text-ink" th:text="${t['Selected pieces']}"></h2>
+      </div>
+      <p class="lg:col-span-4 lg:col-start-9 text-charcoal/70 leading-relaxed" th:text="${t['Each piece is chosen for its movement, its finishing and the way it wears. Nothing here is here by chance.']}"></p>
+    </div>
+    <div th:if="${lead != null}" class="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-16 items-start">
+      <div class="reveal lg:col-span-6 frame">
+        <a th:replace="~{fragments :: productCard(${lead}, '4 / 5', true, null)}"></a>
+      </div>
+      <div class="lg:col-span-6 grid grid-cols-2 gap-x-8 gap-y-14">
+        <div th:each="p, s : ${rest}" class="reveal" th:data-delay="${(s.index % 2) + 1}" th:classappend="${s.odd} ? '' : 'lg:mt-20'">
+          <a th:replace="~{fragments :: productCard(${p}, '3 / 4', false, null)}"></a>
+        </div>
+      </div>
+    </div>
+    <div class="reveal mt-24 flex items-center gap-8">
+      <div class="minute-track flex-1" aria-hidden="true"></div>
+      <a href="/collection" class="btn-line text-ink shrink-0"><span th:text="${t['View every timepiece']}"></span> <span th:utext="${@icons.svg('arrow-right', 14)}"></span></a>
+    </div>
+  </section>
+
+  <!--/* II. Heritage */-->
+  <section class="bg-cream relative">
+    <div class="max-w-[88rem] mx-auto grid grid-cols-1 lg:grid-cols-12 items-center">
+      <div class="reveal reveal-fade lg:col-span-6 order-2 lg:order-1 relative">
+        <div th:replace="~{fragments :: photo(${img.heritage}, '', 'w-full aspect-square', '', 'center', false, true)}"></div>
+        <span class="hidden lg:block absolute -right-6 top-12 bottom-12 w-px bg-gold-dark/30" aria-hidden="true"></span>
+      </div>
+      <div class="reveal lg:col-span-5 lg:col-start-8 order-1 lg:order-2 px-6 lg:px-0 py-24 lg:py-32">
+        <div th:replace="~{fragments :: sectionMark(2, ${t['Heritage']}, false, 'mb-8')}"></div>
+        <h2 class="display text-5xl lg:text-7xl text-ink mb-8" th:text="${t['Measured in generations']}"></h2>
+        <p class="text-charcoal/75 leading-relaxed mb-5 max-w-md" th:text="${t['Geneva has refined the wristwatch for centuries. We look for pieces that carry that discipline: movements finished by hand, cases that wear in rather than wear out.']}"></p>
+        <a href="/heritage" class="btn-line text-ink mt-6"><span th:text="${t['Read the story']}"></span> <span th:utext="${@icons.svg('arrow-right', 14)}"></span></a>
+      </div>
+    </div>
+  </section>
+
+  <!--/* III. Maisons: a numbered register, like the hours on a dial */-->
+  <section class="max-w-[88rem] mx-auto px-6 lg:px-12 py-28 lg:py-40">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+      <div class="reveal lg:col-span-4 lg:sticky lg:top-32 self-start">
+        <div th:replace="~{fragments :: sectionMark(3, ${t['The maisons']}, false, 'mb-8')}"></div>
+        <h2 class="display text-5xl lg:text-6xl text-ink mb-6" th:text="${t['Houses we admire']}"></h2>
+        <p class="text-sm text-charcoal/70 leading-relaxed max-w-xs" th:text="${t['Independent selection for a university demonstration. We are not an authorised dealer of any maison.']}"></p>
+      </div>
+      <ol class="lg:col-span-7 lg:col-start-6 border-t hairline">
+        <li th:each="b, s : ${brands}" class="reveal border-b hairline" th:data-delay="${s.index % 3 == 0 ? null : s.index % 3}">
+          <a th:href="@{/maisons/{slug}(slug=${b.slug})}" class="group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:grid-cols-[3rem_minmax(0,1fr)_auto] items-baseline gap-3 sm:gap-4 py-6 sm:py-7 lg:py-8">
+            <span class="numeral text-lg" th:text="${@draw.pad(s.count)}">01</span>
+            <span class="font-serif font-light text-[1.75rem] sm:text-4xl lg:text-[3.4rem] leading-tight sm:leading-none text-ink break-words transition-all duration-700 ease-[var(--ease-lux)] group-hover:text-gold-dark sm:group-hover:translate-x-3 group-hover:italic" th:text="${b.name}"></span>
+            <span class="flex items-center gap-2 sm:gap-3 text-[0.58rem] sm:text-[0.62rem] tracking-[0.16em] sm:tracking-[0.24em] uppercase text-charcoal/55 whitespace-nowrap">
+              <span class="tabular" th:text="${b.productCount}">0</span> <th:block th:text="${t['pieces']}"></th:block>
+              <span th:utext="${@icons.svg('arrow-right', 14, 'hidden sm:block opacity-0 -translate-x-2 transition-all duration-500 group-hover:opacity-100 group-hover:translate-x-0 text-gold-dark')}"></span>
+            </span>
+          </a>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!--/* IV. Craftsmanship, on a Clous de Paris dial */-->
+  <section class="clous text-[#f7f3ec]">
+    <div class="max-w-[88rem] mx-auto px-6 lg:px-12 py-28 lg:py-40 grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
+      <div class="reveal lg:col-span-5">
+        <div th:replace="~{fragments :: sectionMark(4, ${t['Craftsmanship']}, true, 'mb-8')}"></div>
+        <h2 class="display text-5xl lg:text-6xl mb-8" th:text="${t['Where a tolerance is a hair’s width']}"></h2>
+        <p class="text-[#f7f3ec]/70 leading-relaxed mb-10 max-w-md" th:text="${t['Hundreds of components, finished, assembled and regulated by people. We explain what to look for, so a purchase is understood as well as admired.']}"></p>
+        <dl class="grid grid-cols-3 gap-6 border-y border-white/10 py-8 mb-10 max-w-md">
+          <div th:each="f : ${figures}">
+            <dt class="sr-only" th:text="${t[f[1]]}"></dt>
+            <dd class="font-serif font-light text-3xl text-gold tabular"><span data-count-up th:text="${f[0]}"></span></dd>
+            <dd class="text-[0.6rem] tracking-[0.2em] uppercase text-[#f7f3ec]/55 mt-2 leading-relaxed" aria-hidden="true" th:text="${t[f[1]]}"></dd>
+          </div>
+        </dl>
+        <a href="/craftsmanship" class="btn-line text-[#f7f3ec]"><span th:text="${t['Inside the movement']}"></span> <span th:utext="${@icons.svg('arrow-right', 14)}"></span></a>
+      </div>
+      <div class="reveal reveal-fade lg:col-span-6 lg:col-start-7 grid grid-cols-5 gap-6 items-end">
+        <div th:replace="~{fragments :: photo(${img.craft}, '', 'col-span-3 !bg-navy-light aspect-[3/4]', '', 'center', false, true)}"></div>
+        <div th:replace="~{fragments :: photo(${img.craftDetail}, '', 'col-span-2 !bg-navy-light mb-16 outline outline-1 outline-offset-8 outline-gold/30 aspect-square', '', 'center', false, false)}"></div>
+      </div>
+    </div>
+  </section>
+
+  <!--/* Closing call */-->
+  <section class="relative overflow-hidden">
+    <div th:replace="~{fragments :: photo(${img.lifestyle}, '', 'absolute inset-0', '', 'center', false, true)}"></div>
+    <div class="absolute inset-0 bg-bone/85" aria-hidden="true"></div>
+    <div class="reveal relative max-w-3xl mx-auto px-6 py-32 lg:py-44 text-center">
+      <p class="numeral text-3xl mb-6" aria-hidden="true">XII</p>
+      <h2 class="display text-5xl lg:text-7xl text-ink mb-12" th:text="${t['Find the one that stays']}"></h2>
+      <a href="/collection" class="btn-solid" th:text="${t['Explore the collection']}"></a>
+    </div>
+  </section>
+</div>
+</th:block>
+</body>
+</html>

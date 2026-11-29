@@ -101,6 +101,13 @@ http.createServer(async (req, res) => {
       const session = sessions.get(path.split('/').pop());
       return session ? json(res, 200, session) : json(res, 404, { error: 'not found' });
     }
+    if (req.method === 'GET' && path.startsWith('/v1/payment_intents/')) {
+      const paymentIntentId = path.split('/').pop();
+      const session = [...sessions.values()].find((item) => item.payment_intent === paymentIntentId);
+      return session
+        ? json(res, 200, { id: paymentIntentId, metadata: { orderId: session.client_reference_id } })
+        : json(res, 404, { error: 'not found' });
+    }
     if (req.method === 'GET' && path === '/checkout') {
       const session = sessions.get(url.searchParams.get('session'));
       if (!session) return json(res, 404, {});

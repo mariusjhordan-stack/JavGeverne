@@ -48,8 +48,12 @@ class GatewaySecurityTest {
                 received.put(":path", List.of(exchange.getRequestURI().getPath()));
                 byte[] body = "{\"ok\":true}".getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, body.length);
-                exchange.getResponseBody().write(body);
+                // A HEAD answer carries no body (this server refuses to write one).
+                boolean head = "HEAD".equals(exchange.getRequestMethod());
+                exchange.sendResponseHeaders(200, head ? -1 : body.length);
+                if (!head) {
+                    exchange.getResponseBody().write(body);
+                }
                 exchange.close();
             });
             server.start();
@@ -62,12 +66,13 @@ class GatewaySecurityTest {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         String url = "http://127.0.0.1:" + downstream.getAddress().getPort();
-        for (String name : List.of("AUTH", "CATALOG", "ORDER", "PAYMENT", "NOTIFICATION")) {
+        for (String name : List.of("AUTH", "CATALOG", "ORDER", "PAYMENT", "NOTIFICATION", "TRYON")) {
             registry.add(name + "_SERVICE_URL", () -> url);
         }
         registry.add("JWT_SECRET", () -> JWT_SECRET);
         registry.add("INTERNAL_API_TOKEN", () -> INTERNAL_TOKEN);
         registry.add("AUTH_RATE_LIMIT_PER_MINUTE", () -> "5");
+        registry.add("ADVISOR_RATE_LIMIT_PER_MINUTE", () -> "2");
     }
 
     @AfterAll
@@ -184,6 +189,46 @@ class GatewaySecurityTest {
     }
 
     @Test
+    void tryOnDesignsArePublicReads_andNoIdentityIsForwarded() {
+        client.get().uri("/api/tryon/designs").exchange().expectStatus().isOk();
+        assertThat(header(":path")).isEqualTo("/api/tryon/designs");
+        assertThat(header("X-User-Id")).isNull();
+        assertThat(header("X-Internal-Token")).isEqualTo(INTERNAL_TOKEN);
+
+        client.head().uri("/api/tryon/designs/" + UUID.randomUUID()).exchange().expectStatus().isOk();
+        assertThat(header("X-User-Role")).isNull();
+    }
+
+    @Test
+    void tryOnPhotosAndDesignWritesRequireAuthentication() {
+        client.get().uri("/api/tryon/photos").exchange().expectStatus().isUnauthorized();
+        client.post().uri("/api/tryon/photos").contentType(MediaType.MULTIPART_FORM_DATA).bodyValue("x")
+                .exchange().expectStatus().isUnauthorized();
+        client.put().uri("/api/tryon/designs/" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{}").exchange().expectStatus().isUnauthorized();
+        assertThat(received).isEmpty();
+
+        client.get().uri("/api/tryon/photos").header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken())
+                .exchange().expectStatus().isOk();
+        assertThat(received.get("x-user-id")).containsExactly(USER_ID);
+    }
+
+    @Test
+    void tryOnDesignAdministrationIsForAdminsOnly() {
+        String path = "/api/admin/tryon/designs/" + UUID.randomUUID();
+        client.put().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken())
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"traits\":{}}")
+                .exchange().expectStatus().isForbidden();
+        assertThat(received).isEmpty();
+
+        client.put().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken())
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"traits\":{}}")
+                .exchange().expectStatus().isOk();
+        assertThat(header(":path")).isEqualTo(path);
+        assertThat(header("X-User-Role")).isEqualTo("ADMIN");
+    }
+
+    @Test
     void internalPathsAreNeverRouted() {
         for (String path : List.of("/internal/stock/reservations", "/api/orders/internal/x", "/api/internal/orders")) {
             client.post().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken())
@@ -240,5 +285,15 @@ class GatewaySecurityTest {
                 .header("Access-Control-Request-Method", "GET").exchange().expectStatus().isForbidden();
         client.options().uri("/api/products").header("Origin", "http://localhost:5173")
                 .header("Access-Control-Request-Method", "GET").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void advisorIsPublicAndRateLimited() {
+        for (int i = 0; i < 2; i++) {
+            client.post().uri("/api/advisor/chat").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+                    .exchange().expectStatus().isOk();
+        }
+        client.post().uri("/api/advisor/chat").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+                .exchange().expectStatus().isEqualTo(429);
     }
 }

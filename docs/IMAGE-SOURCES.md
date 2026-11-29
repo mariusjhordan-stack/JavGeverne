@@ -1,7 +1,7 @@
 # Image sources
 
 Every photograph on the storefront was downloaded from **Wikimedia Commons** on 2026-11-17 and is stored in
-`frontend/public/images/`. Nothing is hot-linked, no placeholder service is used, and no image comes from a
+`backend/web-service/public/images/`. Nothing is hot-linked, no placeholder service is used, and no image comes from a
 search-engine result. Licence and author are those shown on each file's Commons page at download time.
 
 Images were converted to WebP and cropped (never retouched). Each Commons file is the **original**; the files in this
@@ -46,6 +46,6 @@ Typefaces (Cormorant Garamond, Inter) are loaded from Google Fonts under the SIL
 ## Adding or replacing an image
 
 1. Prefer your own photography. Otherwise use Wikimedia Commons and check the licence on the file page.
-2. Download it, convert to WebP (about 1000 px wide for products) and place it under `frontend/public/images/`.
+2. Download it, convert to WebP (about 1000 px wide for products) and place it under `backend/web-service/public/images/`.
 3. Add a row to the table above (source link, author, licence, derivative, use) in the same commit.
 4. Point the product at it from the administration panel (Products → Edit → image paths).

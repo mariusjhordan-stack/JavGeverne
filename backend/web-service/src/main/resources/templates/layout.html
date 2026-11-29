@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!--/* The frame of every page: navigation, footer, advisor and the notices. Pages call page(~{this :: content}). */-->
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="page(content)" th:lang="${lang == 'zh' ? 'zh-Hans' : lang}">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cronos2">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#100e0b">
+  <meta name="csrf" th:content="${csrf}">
+  <title>Cronos Genève · Haute Horlogerie</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/js/site.js"></script>
+</head>
+<body th:data-language="${lang}" th:data-currency="${currency}" th:data-signed-in="${user != null}">
+<div class="min-h-screen flex flex-col">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-white focus:px-4 focus:py-2" th:text="${t['Skip to content']}">Skip to content</a>
+
+  <header class="fixed top-0 inset-x-0 z-50" data-navbar th:data-over-hero="${overHero}">
+    <!--/* Thin bar above the navigation: Geneva time and the house's promise. */-->
+    <div class="bg-ink text-[#f7f3ec]/70 overflow-hidden transition-[height,opacity] duration-500 h-8 opacity-100" data-topbar>
+      <div class="max-w-[88rem] mx-auto h-8 px-4 sm:px-6 lg:px-12 flex items-center justify-between text-[0.6rem] tracking-[0.3em] uppercase">
+        <p class="flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse motion-reduce:animate-none" aria-hidden="true"></span>
+          <span th:text="${t['Geneva']}">Geneva</span> <span class="tabular text-gold" data-geneva-clock th:text="${@draw.genevaClock(false)}">12:00</span>
+        </p>
+        <p class="hidden md:block" th:text="${t['Haute horlogerie · Selected in Geneva']}"></p>
+        <a href="/compare" class="hidden sm:block hover:text-gold transition-colors" th:text="${t['Compare pieces']}">Compare pieces</a>
+      </div>
+    </div>
+
+    <div class="relative transition-all duration-500" data-navbar-plate
+         th:classappend="${overHero} ? 'bg-transparent' : 'bg-bone/92 backdrop-blur-md border-b hairline shadow-[0_10px_30px_-24px_rgba(16,14,11,0.5)]'">
+      <div class="max-w-[88rem] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-8 transition-[height] duration-500 h-20" data-navbar-row>
+        <nav class="hidden xl:flex items-center gap-7 2xl:gap-9" data-tone th:classappend="${overHero} ? 'text-[#f7f3ec]' : 'text-ink'" th:aria-label="${t['Main']}">
+          <a th:each="link : ${ {{'/collection','Collection'},{'/collections','Collections'},{'/maisons','Maisons'}} }" th:href="${link[0]}"
+             class="relative whitespace-nowrap text-[0.66rem] font-medium tracking-[0.26em] uppercase py-2 transition-colors after:absolute after:left-1/2 after:-translate-x-1/2 after:bottom-0 after:h-px after:bg-gold after:transition-all after:duration-500"
+             th:classappend="${path == link[0]} ? 'after:w-full' : 'after:w-0 hover:after:w-full'" th:attr="aria-current=${path == link[0] ? 'page' : null}" th:text="${t[link[1]]}"></a>
+        </nav>
+
+        <div class="shrink-0 xl:justify-self-center" data-wordmark>
+          <a th:replace="~{fragments :: wordmark(${overHero}, true)}"></a>
+        </div>
+
+        <div class="flex shrink-0 items-center justify-end gap-2 sm:gap-4 xl:gap-6" data-tone th:classappend="${overHero} ? 'text-[#f7f3ec]' : 'text-ink'">
+          <nav class="hidden xl:flex items-center gap-7 2xl:gap-9 mr-2" th:aria-label="${t['More of the house']}">
+            <a th:each="link : ${ {{'/heritage','Heritage'},{'/craftsmanship','Craftsmanship'}} }" th:href="${link[0]}"
+               class="relative whitespace-nowrap text-[0.66rem] font-medium tracking-[0.26em] uppercase py-2 transition-colors after:absolute after:left-1/2 after:-translate-x-1/2 after:bottom-0 after:h-px after:bg-gold after:transition-all after:duration-500"
+               th:classappend="${path == link[0]} ? 'after:w-full' : 'after:w-0 hover:after:w-full'" th:attr="aria-current=${path == link[0] ? 'page' : null}" th:text="${t[link[1]]}"></a>
+          </nav>
+
+          <!--/* Language and currency */-->
+          <div class="relative" data-menu="language">
+            <button type="button" data-menu-button aria-expanded="false" aria-controls="language-options"
+                    th:aria-label="|${t['Language']} · ${t['Currency']}|"
+                    class="inline-flex h-8 items-center gap-1.5 border-b border-current/25 px-1 text-[0.65rem] font-medium tracking-[0.18em] transition-colors hover:border-gold focus-visible:border-gold focus-visible:outline-none">
+              <span th:text="${#strings.toUpperCase(lang)}">ES</span>
+              <span class="hidden sm:inline opacity-45" aria-hidden="true">·</span>
+              <span class="hidden sm:inline tracking-normal" th:text="${fmt.symbol()}">$</span>
+              <span class="inline-flex transition-transform" data-chevron th:utext="${@icons.svg('chevron-down', 12, 'w-3 h-3 opacity-70')}"></span>
+            </button>
+            <form id="language-options" method="post" action="/preferences" hidden data-menu-panel
+                  class="menu-in guilloche fixed inset-x-3 top-[var(--lang-top,96px)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-[19rem] z-[60] text-[#f7f3ec] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
+              <input type="hidden" name="_csrf" th:value="${csrf}">
+              <input type="hidden" name="back" th:value="${here}">
+              <span class="pointer-events-none absolute inset-[5px] border border-gold/25" aria-hidden="true"></span>
+              <div role="group" th:aria-label="${t['Language']}" class="relative px-5 pt-6 pb-4">
+                <p class="eyebrow eyebrow-light !text-[0.56rem] mb-3" th:text="${t['Language']}">Language</p>
+                <div class="grid grid-cols-2 gap-1">
+                  <button th:each="l, s : ${languages}" type="submit" name="language" th:value="${l.code}" th:lang="${l.code}"
+                          th:aria-pressed="${lang == l.code}" th:style="|--i: ${s.index}|"
+                          class="menu-item group flex items-center gap-3 px-2 py-2 text-left text-[0.82rem] transition-colors"
+                          th:classappend="${lang == l.code} ? 'text-gold-light' : 'text-[#f7f3ec]/75 hover:text-[#f7f3ec]'">
+                    <span class="grid place-items-center w-7 h-7 shrink-0 rounded-full border text-[0.55rem] font-medium tracking-[0.12em] uppercase transition-colors"
+                          th:classappend="${lang == l.code} ? 'border-gold bg-gold/15 text-gold-light' : 'border-[#f7f3ec]/20 text-[#f7f3ec]/55 group-hover:border-gold/60'" th:text="${l.code}">es</span>
+                    <span th:text="${l.name}">Español</span>
+                  </button>
+                </div>
+              </div>
+              <div class="minute-track minute-track-light relative mx-5 opacity-40" aria-hidden="true"></div>
+              <div role="group" th:aria-label="${t['Currency']}" class="relative px-5 pt-4 pb-5">
+                <p class="eyebrow eyebrow-light !text-[0.56rem] mb-3" th:text="${t['Currency']}">Currency</p>
+                <div class="grid grid-cols-3 gap-2">
+                  <button th:each="c, s : ${currencies}" type="submit" name="currency" th:value="${c.code}" th:aria-pressed="${currency == c.code}"
+                          th:aria-label="|${t[c.name]} (${c.code})|" th:style="|--i: ${s.index + 7}|" class="menu-item group flex flex-col items-center gap-2 py-1">
+                    <!--/* Each currency as a coin: a gold milled edge when chosen. */-->
+                    <span class="coin grid place-items-center w-12 h-12 rounded-full font-serif text-lg transition-all duration-500"
+                          th:classappend="${currency == c.code} ? 'coin-on text-ink' : 'border border-[#f7f3ec]/20 text-[#f7f3ec]/80 group-hover:border-gold/60 group-hover:text-gold-light'" th:text="${c.symbol}">$</span>
+                    <span class="text-[0.66rem]" th:classappend="${currency == c.code} ? 'text-gold-light' : 'text-[#f7f3ec]/60'" th:text="${t[c.name]}">US dollars</span>
+                  </button>
+                </div>
+                <p class="mt-4 flex items-start gap-2 text-[0.64rem] leading-snug text-[#f7f3ec]/45">
+                  <span class="mt-1 w-1 h-1 shrink-0 rotate-45 bg-gold/70" aria-hidden="true"></span>
+                  <span th:text="${t['Indicative exchange rate. Payment is made in US dollars.']}"></span>
+                </p>
+              </div>
+            </form>
+          </div>
+
+          <a href="/cart" th:aria-label="${t['Shopping bag']}" class="relative p-1">
+            <span th:utext="${@icons.svg('shopping-bag', 24, 'w-[1.15rem] h-[1.15rem]', 1.4)}"></span>
+            <span data-cart-count class="absolute -top-1.5 -right-2 bg-gold text-ink text-[0.6rem] font-semibold rounded-full w-4 h-4 flex items-center justify-center"
+                  th:hidden="${cartCount == 0}" th:text="${cartCount}">0</span>
+          </a>
+
+          <div th:if="${user != null}" class="relative" data-menu="account">
+            <button type="button" data-menu-button th:aria-label="${t['Account menu']}" aria-expanded="false" class="flex items-center gap-2 p-1">
+              <span th:utext="${@icons.svg('user', 24, 'w-[1.15rem] h-[1.15rem]', 1.4)}"></span>
+              <span class="hidden xl:inline text-xs tracking-wider" th:text="${user.firstName}">Name</span>
+            </button>
+            <div hidden data-menu-panel class="absolute right-0 mt-4 w-52 bg-bone text-ink border hairline shadow-xl py-2 z-50">
+              <a href="/profile" class="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-cream"><span th:utext="${@icons.svg('user', 16, 'w-4 h-4')}"></span> <span th:text="${t['Profile']}">Profile</span></a>
+              <a href="/orders" class="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-cream"><span th:utext="${@icons.svg('package', 16, 'w-4 h-4')}"></span> <span th:text="${t['My orders']}">My orders</span></a>
+              <a th:if="${isAdmin}" href="/admin" class="flex items-center gap-3 px-5 py-2.5 text-sm hover:bg-cream"><span th:utext="${@icons.svg('shield', 16, 'w-4 h-4')}"></span> <span th:text="${t['Administration']}">Administration</span></a>
+              <form method="post" action="/logout" class="border-t hairline mt-1">
+                <input type="hidden" name="_csrf" th:value="${csrf}">
+                <button type="submit" class="flex items-center gap-3 w-full px-5 py-2.5 text-sm text-red-700 hover:bg-cream">
+                  <span th:utext="${@icons.svg('log-out', 16, 'w-4 h-4')}"></span> <span th:text="${t['Sign out']}">Sign out</span>
+                </button>
+              </form>
+            </div>
+          </div>
+          <a th:unless="${user != null}" href="/login" class="hidden xl:inline text-[0.7rem] tracking-[0.24em] uppercase" th:text="${t['Sign in']}">Sign in</a>
+
+          <button type="button" th:aria-label="${t['Menu']}" aria-expanded="false" aria-controls="mobile-menu" class="xl:hidden p-1" data-mobile-toggle>
+            <span data-when-closed th:utext="${@icons.svg('menu', 24, 'w-6 h-6', 1.4)}"></span>
+            <span data-when-open hidden th:utext="${@icons.svg('x', 24, 'w-6 h-6', 1.4)}"></span>
+          </button>
+        </div>
+      </div>
+      <!--/* Power reserve: a gold hairline that winds up as the visitor reads down the page. */-->
+      <div class="absolute inset-x-0 -bottom-px h-[2px] pointer-events-none" aria-hidden="true">
+        <div data-power-reserve class="h-full origin-left bg-gradient-to-r from-gold-dark via-gold to-gold-light" style="transform: scaleX(0)"></div>
+      </div>
+    </div>
+
+    <nav id="mobile-menu" hidden class="xl:hidden guilloche text-[#f7f3ec] h-[calc(100svh-7rem)] overflow-y-auto px-6 sm:px-10 py-10" th:aria-label="${t['Mobile']}">
+      <ol class="space-y-1">
+        <li th:each="link, s : ${ {{'/collection','Collection'},{'/collections','Collections'},{'/maisons','Maisons'},{'/heritage','Heritage'},{'/craftsmanship','Craftsmanship'},{'/compare','Compare'}} }">
+          <a th:href="${link[0]}" class="group flex items-baseline gap-5 py-3 border-b border-white/10">
+            <span class="numeral !text-gold text-lg w-8" th:text="${@draw.roman(s.count)}">I</span>
+            <span class="font-serif text-[2rem] leading-none font-light group-hover:text-gold transition-colors" th:text="${t[link[1]]}"></span>
+          </a>
+        </li>
+      </ol>
+      <a th:unless="${user != null}" href="/login" class="btn-solid btn-gold w-full mt-10" th:text="${t['Sign in · Register']}">Sign in · Register</a>
+      <div class="minute-track minute-track-light mt-12" aria-hidden="true"></div>
+    </nav>
+  </header>
+
+  <main id="main" class="flex-1 page-enter" th:classappend="${overHero} ? '' : 'pt-28'">
+    <th:block th:replace="${content}"></th:block>
+  </main>
+
+  <footer th:replace="~{fragments :: footer}"></footer>
+
+  <th:block th:if="${showAdvisor}" th:insert="~{fragments :: advisorLauncher}"></th:block>
+  <div class="lux-cursor" aria-hidden="true" data-lux-cursor><span></span></div>
+</div>
+
+<div class="toaster" data-toaster aria-live="polite">
+  <div th:each="toast : ${toasts}" class="toast" th:data-type="${toast.type}" data-initial role="status">
+    <span class="toast-icon" th:utext="${@icons.svg(toast.type == 'error' ? 'x-circle' : toast.type == 'info' ? 'info' : 'check-circle-2', 18)}"></span>
+    <span class="toast-text" th:text="${toast.detail == null ? t[toast.text] : (toast.text == 'Order is now' ? t[toast.text] + ' ' + t[toast.detail] : toast.detail + ' ' + t[toast.text])}"></span>
+    <button type="button" class="toast-close" th:aria-label="${t['Close']}" data-toast-close th:utext="${@icons.svg('x', 14)}"></button>
+  </div>
+</div>
+<script type="application/json" id="i18n" th:utext="${i18nJson}"></script>
+</body>
+</html>

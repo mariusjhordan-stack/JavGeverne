@@ -19,7 +19,8 @@ import java.util.UUID;
 public class NotificationController {
 
     public record SendRequest(@NotNull UUID userId, @NotBlank @Email String userEmail, @NotBlank String type,
-                              @NotBlank @Size(max = 500) String subject, @NotBlank @Size(max = 10000) String body, UUID orderId) {}
+                              @NotBlank @Size(max = 500) String subject, @NotBlank @Size(max = 10000) String body,
+                              @Size(max = 100000) String htmlBody, UUID orderId) {}
 
     private final NotificationService service;
 
@@ -30,7 +31,8 @@ public class NotificationController {
     /** Service-to-service only: never routed by the gateway and requires the internal token. */
     @PostMapping("/internal/notifications")
     public View send(@Valid @RequestBody SendRequest request) {
-        return service.send(request.userId(), request.userEmail(), request.type(), request.subject(), request.body(), request.orderId());
+        return service.send(request.userId(), request.userEmail(), request.type(), request.subject(), request.body(),
+                request.htmlBody(), request.orderId());
     }
 
     @GetMapping("/api/notifications")

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{admin/overview :: content})}">
+<body>
+<th:block th:fragment="content"><div th:replace="~{admin/ui :: shell(~{admin/overview :: work})}"></div></th:block>
+
+<div th:fragment="work">
+  <div th:replace="~{admin/ui :: heading(${t['Overview']}, 1, null, ~{})}"></div>
+  <p th:if="${failed}" role="alert" class="text-red-700" th:text="${t['The dashboard could not be loaded.']}"></p>
+  <th:block th:unless="${failed}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-14">
+      <div th:replace="~{admin/ui :: stat(${t['Revenue']}, ${fmt.moneyExact(orders.revenue)}, ${t['Paid orders']}, 'stat-revenue', 1, ${settledShare}, true)}"></div>
+      <div th:replace="~{admin/ui :: stat(${t['Orders']}, ${total}, ${toFulfil + ' ' + t['to fulfil']}, null, 2, ${fulfilShare}, false)}"></div>
+      <div th:replace="~{admin/ui :: stat(${t['Awaiting payment']}, ${awaiting}, ${failedPayments + ' ' + t['failed']}, null, 3, ${awaitingShare}, false)}"></div>
+      <div th:replace="~{admin/ui :: stat(${t['Units in stock']}, ${inventory.unitsInStock}, ${lowStock.size() + ' ' + t['low']}, null, 4, ${stockShare}, false)}"></div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-12">
+      <section>
+        <h2 th:replace="~{admin/ui :: subHeading(${t['Latest orders']}, '')}"></h2>
+        <div th:replace="~{admin/ui :: table(${ {'Order', 'Status', 'Total'} }, ~{admin/overview :: recentRows}, ${recent.isEmpty() ? 'No orders.' : null})}"></div>
+        <a href="/admin/orders" class="btn-line text-ink mt-6" th:text="${t['All orders']}"></a>
+      </section>
+
+      <section>
+        <h2 th:replace="~{admin/ui :: subHeading(${t['Payments']}, '')}"></h2>
+        <dl class="space-y-4 mb-6">
+          <div th:each="entry : ${paymentStates}">
+            <div class="flex items-baseline justify-between text-sm mb-1.5">
+              <dt><th:block th:replace="~{admin/ui :: payment(${entry.key})}"></th:block></dt>
+              <dd class="font-serif text-xl text-ink tabular" th:text="${entry.value}"></dd>
+            </div>
+            <div class="h-[3px] bg-ink/[0.07]" aria-hidden="true">
+              <div class="h-full bg-gradient-to-r from-gold-dark to-gold" th:style="|width: ${paymentsTotal == 0 ? 0 : entry.value * 100.0 / paymentsTotal}%|"></div>
+            </div>
+          </div>
+        </dl>
+        <div class="border-l border-gold-dark/45 pl-4 text-xs text-charcoal/70 leading-relaxed">
+          <p th:text="${payments.providerConfigured == true ? t['Stripe credentials are configured.'] : t['Stripe is not configured: checkout is unavailable.']}"></p>
+          <p th:if="${payments.webhookSecretConfigured != true}" class="mt-1 text-red-800" th:text="${t['Webhook secret missing: notifications are refused.']}"></p>
+        </div>
+
+        <div th:if="${!lowStock.isEmpty()}" class="mt-10">
+          <h2 th:replace="~{admin/ui :: subHeading(${t['Low stock']}, '')}"></h2>
+          <ul class="text-sm divide-y divide-ink/[0.06] bg-white/60 ring-1 ring-ink/[0.07]">
+            <li th:each="p : ${lowStock}" class="flex items-center justify-between gap-4 px-4 py-3">
+              <span class="text-ink truncate min-w-0" th:text="${p.name}"></span>
+              <span th:replace="~{admin/ui :: pill(${p.stock + ' ' + t['left']}, 'red', null)}"></span>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </th:block>
+</div>
+
+<th:block th:fragment="recentRows">
+  <tr th:each="o : ${recent}">
+    <td class="py-3.5 pr-6"><a class="font-medium text-ink hover:text-gold-dark" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${fmt.shortId(o.id)}"></a><p class="text-xs text-charcoal/55" th:text="${fmt.dateTime(o.createdAt)}"></p></td>
+    <td class="py-3.5 pr-6"><th:block th:replace="~{admin/ui :: status(${o.status}, null)}"></th:block></td>
+    <td class="py-3.5 font-serif text-base text-ink" th:text="${fmt.moneyExact(o.total, o.currency)}"></td>
+  </tr>
+</th:block>
+</body>
+</html>

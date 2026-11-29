@@ -138,7 +138,13 @@ class OrderApiTest {
     }
 
     String orderBody(int quantity) {
-        return "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":" + quantity + "}],\"shippingAddress\":\"Av. Larco 123, Lima, Peru\"}";
+        return orderBody(quantity, null);
+    }
+
+    String orderBody(int quantity, String language) {
+        return "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":" + quantity
+                + "}],\"shippingAddress\":\"Av. Larco 123, Lima, Peru\""
+                + (language == null ? "" : ",\"language\":\"" + language + "\"") + "}";
     }
 
     String createOrder(UUID user) throws Exception {
@@ -176,6 +182,37 @@ class OrderApiTest {
         assertThat(sent.get("items").get(0).get("quantity").asInt()).isEqualTo(2);
         assertThat(sent.get("items").get(0).has("unitPrice")).isFalse();
         assertThat(notifications).extracting(n -> n.get("type").asText()).containsExactly("ORDER_CREATED");
+        JsonNode orderNotice = notifications.get(0);
+        assertThat(orderNotice.get("body").asText()).contains("we have received your order", "18,300.00 USD");
+        assertThat(orderNotice.get("htmlBody").asText())
+                .contains("CRONOS GENÈVE", "#")
+                .contains("Rolex Submariner Date", "Quantity: 2", "18,300.00 USD", "http://localhost:5173/images/sub.webp")
+                .doesNotContain("<script>");
+    }
+
+    @Test
+    void orderAndPaymentEmailsUseTheSelectedSpanishLanguage() throws Exception {
+        String response = mvc.perform(as(post("/api/orders"), alice, "USER").content(orderBody(1, "es")))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = JSON.readTree(response).get("id").asText();
+
+        JsonNode orderNotice = notifications.get(0);
+        assertThat(orderNotice.get("subject").asText()).contains("Pedido recibido");
+        assertThat(orderNotice.get("body").asText()).contains("Estimado cliente", "9.150,00 USD", "Atentamente");
+        assertThat(orderNotice.get("htmlBody").asText())
+                .contains("Gracias por su pedido", "Pendiente de pago", "Referencia del pedido",
+                        "Su selección", "Cantidad: 1", "9.150,00 USD", "http://localhost:5173/images/sub.webp");
+
+        mvc.perform(service(post("/internal/orders/" + id + "/payment-result")).content(paymentResult("APPROVED")))
+                .andExpect(jsonPath("$.status").value("PAID"));
+        JsonNode paymentNotice = notifications.stream()
+                .filter(n -> n.get("type").asText().equals("PAYMENT_APPROVED"))
+                .findFirst().orElseThrow();
+        assertThat(paymentNotice.get("subject").asText()).contains("Confirmación de pago");
+        assertThat(paymentNotice.get("body").asText()).contains("pago de 9.150,00 USD", "Atentamente");
+        assertThat(paymentNotice.get("htmlBody").asText())
+                .contains("Pago confirmado", "Su pago ha sido confirmado", "Pagado", "9.150,00 USD",
+                        "Atención al Cliente de Cronos Genève");
     }
 
     @Test
@@ -184,7 +221,8 @@ class OrderApiTest {
                 "{\"items\":[],\"shippingAddress\":\"x\"}",
                 "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":0}],\"shippingAddress\":\"x\"}",
                 "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":-3}],\"shippingAddress\":\"x\"}",
-                "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":1}]}")) {
+                "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":1}]}",
+                "{\"items\":[{\"productId\":\"" + PRODUCT + "\",\"quantity\":1}],\"shippingAddress\":\"Av. Larco 123\",\"language\":\"fr\"}")) {
             mvc.perform(as(post("/api/orders"), alice, "USER").content(body)).andExpect(status().isBadRequest());
         }
         assertThat(catalogCalls).isEmpty();
@@ -264,6 +302,18 @@ class OrderApiTest {
 
         assertThat(catalogCalls.stream().filter(c -> c.contains("/confirm")).count()).isEqualTo(1);
         assertThat(notifications.stream().filter(n -> n.get("type").asText().equals("PAYMENT_APPROVED")).count()).isEqualTo(1);
+        JsonNode paymentNotice = notifications.stream()
+                .filter(n -> n.get("type").asText().equals("PAYMENT_APPROVED"))
+                .findFirst().orElseThrow();
+        assertThat(paymentNotice.get("subject").asText())
+                .contains("Cronos Genève", "#" + id.substring(0, 8).toUpperCase());
+        assertThat(paymentNotice.get("body").asText())
+                .contains("Dear Customer", "9,150.00 USD", "#" + id.substring(0, 8).toUpperCase(),
+                        "Kind regards", "Cronos Genève Customer Care");
+        assertThat(paymentNotice.get("htmlBody").asText())
+                .contains("Payment confirmed", "Your payment is confirmed", "Paid",
+                        "9,150.00 USD", "Rolex Submariner Date", "http://localhost:5173/images/sub.webp")
+                .doesNotContain("<script>");
         mvc.perform(as(post("/api/orders/" + id + "/cancel"), alice, "USER")).andExpect(status().isConflict());
         mvc.perform(as(get("/api/orders/" + id), alice, "USER"))
                 .andExpect(jsonPath("$.history[*].to", contains("PENDING", "PAYMENT_PENDING", "PAID")));

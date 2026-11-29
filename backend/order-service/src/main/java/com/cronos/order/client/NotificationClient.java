@@ -24,6 +24,10 @@ public class NotificationClient {
     }
 
     public void send(String type, Order order, String subject, String body) {
+        send(type, order, subject, body, null);
+    }
+
+    public void send(String type, Order order, String subject, String body, String htmlBody) {
         try {
             Map<String, Object> payload = new HashMap<>();
             payload.put("userId", order.getUserId());
@@ -31,6 +35,9 @@ public class NotificationClient {
             payload.put("type", type);
             payload.put("subject", subject);
             payload.put("body", body);
+            if (htmlBody != null) {
+                payload.put("htmlBody", htmlBody);
+            }
             payload.put("orderId", order.getId());
             client.post().uri("/internal/notifications").contentType(MediaType.APPLICATION_JSON)
                     .body(payload).retrieve().toBodilessEntity();

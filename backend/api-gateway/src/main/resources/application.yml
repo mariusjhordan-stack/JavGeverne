@@ -17,7 +17,7 @@ spring:
         - id: catalog-service
           uri: ${CATALOG_SERVICE_URL:http://catalog-service:8082}
           predicates:
-            - Path=/api/products/**,/api/brands/**,/api/categories/**,/api/favorites/**,/api/admin/products/**,/api/admin/inventory/**,/api/admin/reviews/**
+            - Path=/api/products/**,/api/brands/**,/api/categories/**,/api/favorites/**,/api/advisor/**,/api/admin/products/**,/api/admin/inventory/**,/api/admin/reviews/**
         - id: order-service
           uri: ${ORDER_SERVICE_URL:http://order-service:8083}
           predicates:
@@ -30,6 +30,10 @@ spring:
           uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8085}
           predicates:
             - Path=/api/notifications/**,/api/admin/notifications/**
+        - id: tryon-service
+          uri: ${TRYON_SERVICE_URL:http://tryon-service:8086}
+          predicates:
+            - Path=/api/tryon/**,/api/admin/tryon/**
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
         - SecureHeaders
@@ -43,6 +47,7 @@ app:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173}
   rate-limit:
     auth-requests-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:20}
+    advisor-requests-per-minute: ${ADVISOR_RATE_LIMIT_PER_MINUTE:15}
     # Number of reverse proxies in front of the gateway that append to X-Forwarded-For (0 = use the socket address).
     trusted-proxy-count: ${TRUSTED_PROXY_COUNT:0}
 

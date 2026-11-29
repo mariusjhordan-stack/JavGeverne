@@ -24,6 +24,9 @@ services:
   notification-service:
     environment:
       SPRING_PROFILES_ACTIVE: prod
+  tryon-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped

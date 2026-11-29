@@ -11,8 +11,8 @@
 * **Services trust those headers only together with `X-Internal-Token`** (`INTERNAL_API_TOKEN`, 32+ characters). A request that reaches a
   service directly without it is anonymous. `/internal/**` (stock reservations, payment results, notifications) requires that token and
   is **never routed** by the gateway.
-* Rules: public = catalogue reads, register, login, refresh, the payment webhook; authenticated = everything else under `/api`;
-  `/api/admin/**` = ADMIN. Every service re-enforces its own rules. Orders, payments and addresses are owner-scoped (404 for others).
+* Rules: public = catalogue and try-on design reads, register, login, refresh, the payment webhook; authenticated = everything else under `/api`;
+  `/api/admin/**` = ADMIN. Every service re-enforces its own rules. Orders, payments, addresses and try-on photos are owner-scoped (404 for others; administrators cannot see photos either).
 * Nobody sets an order to PAID by hand: payment states come only from payment-service after it verifies the payment with Stripe;
   administrators may only move paid orders through fulfilment.
 
@@ -26,6 +26,8 @@
 * CORS limited to `ALLOWED_ORIGINS`, no credentials. Security headers from the gateway and nginx/Caddy (HSTS in production).
 * Errors are `{error, code}` without stack traces or class names. Actuator exposes only `health` without details.
 * SQL is parameterised (JPA); search input is escaped; page size is capped; sort is a whitelist.
+* Try-on uploads are recognised by their content (JPEG/PNG signature, not the file name or type), size-checked before they are
+  decoded and always re-encoded to a fresh JPEG, which drops EXIF data such as the location. They are served `private` with `nosniff`.
 * Stripe secret and webhook keys exist only in payment-service's environment, never in the frontend.
 * Containers run as non-root; PostgreSQL is not published in production.
 

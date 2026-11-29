@@ -107,7 +107,8 @@ test.describe('orders, stock, payments and notifications', () => {
     const c = await checkout(request, o.id);
     const { payment } = await providerPayment(request, { preferenceId: c.preferenceId, status: 'approved' });
     expect(await stock(request)).toBe(before - 1);
-    await providerPayment(request, { paymentId: payment.id, status: 'refunded' });
+    const refund = await providerPayment(request, { paymentId: payment.id, status: 'refunded' });
+    expect(refund.webhook.status).toBe(200);
     expect((await order(request, o.id)).status).toBe('REFUNDED');
     expect(await stock(request)).toBe(before);
   });

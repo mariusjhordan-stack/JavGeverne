@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/catalog :: content})}">
+<body>
+<th:block th:fragment="content">
+<div th:with="sep=${#strings.contains(base, '?') ? '&' : '?'}">
+  <header class="max-w-[88rem] mx-auto px-6 lg:px-12 pt-14 pb-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+    <div class="lg:col-span-8">
+      <div th:replace="~{fragments :: sectionMark(1, ${t['The collection']}, false, 'mb-8')}"></div>
+      <h1 class="display text-6xl lg:text-[6.5rem] text-ink" th:text="${t['Every timepiece']}"></h1>
+    </div>
+    <p class="lg:col-span-4 text-sm text-charcoal/70 leading-relaxed lg:text-right" th:text="${t['Steel, gold and titanium, from dress watches to divers. Filter by maison or family, or simply look.']}"></p>
+  </header>
+
+  <div class="max-w-[88rem] mx-auto px-6 lg:px-12 pb-28">
+    <div class="flex flex-col md:flex-row gap-4 md:items-center border-y hairline py-4 mb-12">
+      <form method="get" action="/collection" role="search" class="relative flex-1">
+        <span th:utext="${@icons.svg('search', 16, 'absolute left-0 top-1/2 -translate-y-1/2 text-charcoal/50')}"></span>
+        <input type="text" name="q" th:value="${q}" th:placeholder="${t['Search by name, maison or reference']}" th:aria-label="${t['Search watches']}"
+               class="w-full pl-7 py-2 bg-transparent text-sm focus:outline-none placeholder:text-charcoal/50">
+        <input th:if="${brandId != ''}" type="hidden" name="brandId" th:value="${brandId}">
+        <input th:if="${categoryId != ''}" type="hidden" name="categoryId" th:value="${categoryId}">
+        <input th:if="${sort != ''}" type="hidden" name="sort" th:value="${sort}">
+      </form>
+      <form method="get" action="/collection" class="relative w-full shrink-0 md:w-56" data-menu="sort">
+        <input th:if="${q != ''}" type="hidden" name="q" th:value="${q}">
+        <input th:if="${brandId != ''}" type="hidden" name="brandId" th:value="${brandId}">
+        <input th:if="${categoryId != ''}" type="hidden" name="categoryId" th:value="${categoryId}">
+        <button type="button" data-menu-button th:aria-label="${t['Sort products']}" aria-expanded="false" aria-controls="catalog-sort-options"
+                class="flex w-full items-center justify-between border-b hairline py-3 text-left text-xs tracking-[0.18em] uppercase transition-colors hover:border-gold focus-visible:border-gold focus-visible:outline-none">
+          <span th:text="${t[sortLabel]}">Sort by</span>
+          <span class="inline-flex transition-transform" data-chevron th:utext="${@icons.svg('chevron-down', 14, 'ml-3 h-3.5 w-3.5 shrink-0')}"></span>
+        </button>
+        <div id="catalog-sort-options" role="group" th:aria-label="${t['Sort products']}" hidden data-menu-panel
+             class="absolute right-0 top-full z-[60] mt-2 w-full border hairline bg-bone py-1 text-ink shadow-xl md:w-64">
+          <button th:each="o : ${sorts}" type="submit" name="sort" th:value="${o[0]}" th:aria-pressed="${sort == o[0]}"
+                  class="flex w-full items-center justify-between px-4 py-3 text-left text-xs tracking-wide transition-colors hover:bg-cream"
+                  th:classappend="${sort == o[0]} ? 'text-gold-dark' : 'text-ink'">
+            <span th:text="${t[o[1]]}"></span>
+            <span th:if="${sort == o[0]}" th:utext="${@icons.svg('check', 14, 'ml-3 h-3.5 w-3.5 shrink-0')}"></span>
+          </button>
+        </div>
+      </form>
+      <button type="button" data-toggle-target="catalog-filters" class="md:hidden flex items-center gap-2 text-xs tracking-[0.18em] uppercase py-2">
+        <span th:utext="${@icons.svg('sliders-horizontal', 15)}"></span> <span th:text="${t['Filters']}">Filters</span>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[13rem_1fr] gap-14">
+      <aside id="catalog-filters" class="hidden lg:block" th:aria-label="${t['Filters']}">
+        <a th:if="${filtersActive}" href="/collection" class="flex items-center gap-1 text-xs tracking-[0.18em] uppercase text-gold-dark mb-8">
+          <span th:utext="${@icons.svg('x', 13)}"></span> <span th:text="${t['Clear']}">Clear</span>
+        </a>
+        <form method="get" action="/collection" data-auto-submit>
+          <input th:if="${q != ''}" type="hidden" name="q" th:value="${q}">
+          <input th:if="${sort != ''}" type="hidden" name="sort" th:value="${sort}">
+          <fieldset th:each="f : ${ {{'Maison', 'brandId'}, {'Family', 'categoryId'}} }" class="mb-10"
+                    th:with="list=${f[1] == 'brandId' ? brands : categories}, current=${f[1] == 'brandId' ? brandId : categoryId}">
+            <legend class="eyebrow mb-4" th:text="${t[f[0]]}"></legend>
+            <ul class="space-y-2.5">
+              <li th:each="o : ${list}">
+                <label class="flex items-center gap-3 cursor-pointer text-sm hover:text-gold-dark">
+                  <input type="radio" th:name="${f[1]}" th:value="${o.id}" th:checked="${current == '' + o.id}" data-radio-toggle class="accent-gold-dark">
+                  <span th:text="${o.name}"></span>
+                </label>
+              </li>
+            </ul>
+          </fieldset>
+          <noscript><button type="submit" class="btn-line text-ink" th:text="${t['Apply']}">Apply</button></noscript>
+        </form>
+      </aside>
+
+      <div>
+        <div th:if="${products.isEmpty()}" class="py-24 text-center">
+          <p class="font-serif text-3xl text-ink mb-2" th:text="${t['No watch matches']}"></p>
+          <p class="text-sm text-charcoal/70" th:text="${t['Try another search or clear the filters.']}"></p>
+        </div>
+        <th:block th:unless="${products.isEmpty()}">
+          <div class="grid grid-cols-2 xl:grid-cols-3 gap-x-5 sm:gap-x-8 gap-y-16">
+            <div th:each="p, s : ${products}" class="reveal" th:data-delay="${s.index % 3 == 0 ? null : s.index % 3}" th:classappend="${s.index % 3 == 1} ? 'xl:mt-14' : ''">
+              <a th:replace="~{fragments :: productCard(${p}, '3 / 4', false, 'product-card')}"></a>
+            </div>
+          </div>
+
+          <nav th:if="${totalPages > 1}" class="flex justify-center items-center gap-8 mt-24" th:aria-label="${t['Pagination']}">
+            <a th:if="${page > 0}" th:href="|${base}${sep}page=${page - 1}|" th:aria-label="${t['Previous page']}" rel="prev"
+               class="w-11 h-11 rounded-full border hairline flex items-center justify-center hover:border-gold-dark hover:text-gold-dark transition-colors" th:utext="${@icons.svg('chevron-left', 18, '', 1.4)}"></a>
+            <span th:unless="${page > 0}" aria-disabled="true" th:aria-label="${t['Previous page']}"
+                  class="w-11 h-11 rounded-full border hairline flex items-center justify-center opacity-30" th:utext="${@icons.svg('chevron-left', 18, '', 1.4)}"></span>
+            <span class="text-xs tracking-[0.24em] uppercase"><th:block th:text="${t['Page']}"></th:block> <span class="font-serif text-xl tracking-normal normal-case text-ink mx-1 tabular" th:text="${page + 1}">1</span> <th:block th:text="${t['of']}"></th:block> <span class="tabular" th:text="${totalPages}">1</span></span>
+            <a th:if="${page < totalPages - 1}" th:href="|${base}${sep}page=${page + 1}|" th:aria-label="${t['Next page']}" rel="next"
+               class="w-11 h-11 rounded-full border hairline flex items-center justify-center hover:border-gold-dark hover:text-gold-dark transition-colors" th:utext="${@icons.svg('chevron-right', 18, '', 1.4)}"></a>
+            <span th:unless="${page < totalPages - 1}" aria-disabled="true" th:aria-label="${t['Next page']}"
+                  class="w-11 h-11 rounded-full border hairline flex items-center justify-center opacity-30" th:utext="${@icons.svg('chevron-right', 18, '', 1.4)}"></span>
+          </nav>
+        </th:block>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

@@ -1,6 +1,6 @@
 package com.cronos.catalog;
 
-import com.cronos.catalog.repository.ProductRepository;
+import com.cronos.catalog.infrastructure.adapter.out.persistence.jpa.ProductJpaRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +41,7 @@ class CatalogApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
-    @Autowired ProductRepository products;
+    @Autowired ProductJpaRepository products;
 
     MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder b, String role) {
         return b.header("X-Internal-Token", TOKEN).header("X-User-Id", UUID.randomUUID().toString())
@@ -100,7 +100,7 @@ class CatalogApiTest {
                 .andExpect(jsonPath("$.content[0].name").value("Daytona"));
         mvc.perform(get("/api/products").param("brandId", "1")).andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(get("/api/products").param("sort", "passwordHash")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/products").param("size", "100000")).andExpect(jsonPath("$.size").value(48));
+        mvc.perform(get("/api/products").param("size", "100000")).andExpect(jsonPath("$.size").value(120));
     }
 
     @Test

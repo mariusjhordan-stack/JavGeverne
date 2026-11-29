@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/login :: content})}">
+<body>
+<th:block th:fragment="content">
+<div class="min-h-screen bg-cream flex items-center justify-center px-6">
+  <div class="w-full max-w-md bg-white p-10 shadow-sm">
+    <div class="text-center mb-8">
+      <span th:utext="${@icons.svg('clock', 32, 'text-gold mx-auto mb-3', 1)}"></span>
+      <h1 class="font-serif text-3xl text-navy" th:text="${t['Welcome Back']}"></h1>
+      <p class="text-sm text-gray-500 mt-1" th:text="${t['Sign in to your Cronos Geneve account']}"></p>
+    </div>
+
+    <div th:if="${sessionExpired != null && error == null}" class="bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 mb-6" role="status"
+         th:text="${t['Your session expired. Please sign in again.']}"></div>
+    <div th:if="${error != null}" class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6" role="alert" th:text="${error}" data-form-error></div>
+    <div hidden class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 mb-6" role="alert" data-google-error th:if="${error == null}"></div>
+
+    <th:block th:replace="~{fragments :: googleButton(${from})}"></th:block>
+    <p class="flex items-center gap-4 my-6 text-sm text-gray-500"><span class="h-px flex-1 bg-gray-200"></span><span th:text="${t['or with your email']}"></span><span class="h-px flex-1 bg-gray-200"></span></p>
+
+    <form method="post" action="/login" class="space-y-5" data-busy-form>
+      <input type="hidden" name="_csrf" th:value="${csrf}">
+      <input type="hidden" name="from" th:value="${from}">
+      <div>
+        <label for="login-email" class="block text-sm text-gray-600 mb-1" th:text="${t['Email']}">Email</label>
+        <input id="login-email" name="email" autocomplete="email" type="email" required th:value="${email}" data-demo-email
+               class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" placeholder="your@email.com">
+      </div>
+      <div>
+        <label for="login-password" class="block text-sm text-gray-600 mb-1" th:text="${t['Password']}">Password</label>
+        <input id="login-password" name="password" autocomplete="current-password" type="password" required data-demo-password
+               class="w-full px-4 py-3 border border-gray-200 focus:border-gold focus:outline-none text-sm" th:placeholder="${t['Enter your password']}">
+      </div>
+      <button type="submit" class="w-full flex items-center justify-center gap-2 bg-navy text-white py-3 text-sm uppercase tracking-[0.15em] hover:bg-navy-light transition-colors disabled:opacity-50">
+        <span data-busy hidden class="inline-flex items-center gap-2"><span th:utext="${@icons.svg('loader-2', 16, 'animate-spin')}"></span> <span th:text="${t['Signing in...']}"></span></span>
+        <span data-idle th:text="${t['Sign In']}">Sign In</span>
+      </button>
+    </form>
+
+    <p class="text-center text-sm text-gray-500 mt-8">
+      <th:block th:text="${t['Don''t have an account?']}"></th:block>
+      <a href="/register" class="text-gold hover:underline" th:text="${t['Create one']}">Create one</a>
+    </p>
+
+    <div th:if="${devAccounts}" class="border-t border-gray-100 mt-8 pt-6">
+      <p class="text-xs text-gray-400 text-center mb-2" th:text="${t['Demo accounts']}"></p>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <button type="button" data-demo-account="admin@cronos.com" data-demo-secret="Admin123!" class="border border-gray-200 py-2 rounded hover:bg-gray-50 text-gray-600" th:text="${t['Admin']}">Admin</button>
+        <button type="button" data-demo-account="user@cronos.com" data-demo-secret="User123!" class="border border-gray-200 py-2 rounded hover:bg-gray-50 text-gray-600" th:text="${t['User']}">User</button>
+      </div>
+    </div>
+  </div>
+</div>
+</th:block>
+</body>
+</html>

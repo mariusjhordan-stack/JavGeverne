@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Runs the six services directly on this machine against a local PostgreSQL (no Docker needed for the JVMs).
+# Runs the seven services directly on this machine against a local PostgreSQL (no Docker needed for the JVMs).
 #   scripts/dev-stack.sh start [--build] [--env FILE]   scripts/dev-stack.sh stop   scripts/dev-stack.sh status
 # --env FILE layers extra settings over .env (e2e/stack.env points payments at the Stripe test double).
 # PostgreSQL must be reachable at POSTGRES_HOST:POSTGRES_PORT (default localhost:5432), e.g. `docker compose up -d postgres`.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUN="$ROOT/.run"
-SERVICES="auth-service:8081 catalog-service:8082 order-service:8083 payment-service:8084 notification-service:8085 api-gateway:8080"
+SERVICES="auth-service:8081 catalog-service:8082 order-service:8083 payment-service:8084 notification-service:8085 tryon-service:8086 api-gateway:8080"
 
 load_env() {
   [ -f "$ROOT/.env" ] || { echo "No .env found. Run scripts/gen-env.sh first." >&2; exit 1; }
@@ -16,6 +16,7 @@ load_env() {
   export SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-dev}"
   export AUTH_SERVICE_URL=http://localhost:8081 CATALOG_SERVICE_URL=http://localhost:8082 ORDER_SERVICE_URL=http://localhost:8083
   export PAYMENT_SERVICE_URL=http://localhost:8084 NOTIFICATION_SERVICE_URL=http://localhost:8085
+  export TRYON_SERVICE_URL=http://localhost:8086
 }
 
 stop() {
@@ -70,11 +71,11 @@ start() {
       port="${entry##*:}"
       [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://localhost:$port/actuator/health" || true)" = 200 ] && up=$((up + 1))
     done
-    [ "$up" = 6 ] && break
+    [ "$up" = 7 ] && break
     sleep 2
   done
   status
-  [ "$up" = 6 ] || { echo "Some services did not start; see $RUN/logs" >&2; exit 1; }
+  [ "$up" = 7 ] || { echo "Some services did not start; see $RUN/logs" >&2; exit 1; }
 }
 
 case "${1:-}" in

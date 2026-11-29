@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/craftsmanship :: content})}">
+<body>
+<th:block th:fragment="content">
+<div>
+  <section th:replace="~{fragments :: pageHero('Craftsmanship', ${t['What the']}, ${t['numbers']}, ${t['mean']}, 'A short guide to reading a specification, so every detail on a product page is something you can judge for yourself.', ${img.craft}, 'center 30%')}"></section>
+  <section class="max-w-[88rem] mx-auto px-6 lg:px-12 py-28 lg:py-40 grid grid-cols-1 lg:grid-cols-12 gap-16">
+    <div class="lg:col-span-6 space-y-20">
+      <div th:each="topic, s : ${topics}" class="reveal" th:data-delay="${s.odd ? null : 1}">
+        <p class="eyebrow mb-4" th:text="${'0' + s.count}">01</p>
+        <h2 class="font-serif text-4xl text-ink mb-4" th:text="${t[topic[0]]}"></h2>
+        <p class="text-charcoal/80 leading-relaxed max-w-lg" th:text="${t[topic[1]]}"></p>
+      </div>
+    </div>
+    <div class="reveal reveal-fade lg:col-span-5 lg:col-start-8 lg:sticky lg:top-32 self-start space-y-8">
+      <div th:replace="~{fragments :: photo(${img.craftDetail}, '', 'aspect-[4/5]', '', 'center', false, false)}"></div>
+      <p class="text-xs text-charcoal/60" th:text="${t['Photographs are credited in the project’s image register.']}"></p>
+    </div>
+  </section>
+</div>
+</th:block>
+</body>
+</html>
