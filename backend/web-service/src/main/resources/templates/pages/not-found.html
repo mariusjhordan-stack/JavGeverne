@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/not-found :: content})}">
+<body>
+<th:block th:fragment="content">
+<div class="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center">
+  <p class="text-gold tracking-[0.3em] uppercase text-xs mb-4" th:text="${t['Error 404']}">Error 404</p>
+  <h1 class="font-serif text-4xl text-navy mb-4" th:text="${t['This page does not exist']}">This page does not exist</h1>
+  <p class="text-gray-600 mb-8 max-w-md" th:text="${t['The address may have changed, or the piece you were looking for is no longer available.']}"></p>
+  <a href="/collection" class="bg-navy text-white px-8 py-3 text-sm uppercase tracking-[0.15em] hover:bg-navy-light transition-colors" th:text="${t['Explore the collection']}"></a>
+</div>
+</th:block>
+</body>
+</html>

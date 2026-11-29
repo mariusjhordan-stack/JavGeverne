@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/product-missing :: content})}">
+<body>
+<th:block th:fragment="content">
+<div class="max-w-xl mx-auto px-6 py-32 text-center">
+  <h1 class="font-serif text-4xl text-ink mb-6" th:text="${t['This watch is no longer available']}"></h1>
+  <a href="/collection" class="btn-line text-ink" th:text="${t['Back to the collection']}"></a>
+</div>
+</th:block>
+</body>
+</html>

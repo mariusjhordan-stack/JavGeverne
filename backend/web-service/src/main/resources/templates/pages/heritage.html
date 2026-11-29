@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{pages/heritage :: content})}">
+<body>
+<th:block th:fragment="content">
+<div>
+  <section th:replace="~{fragments :: pageHero('Heritage', ${t['A house built on']}, ${t['restraint']}, null, 'The story of Cronos Genève, told as it is lived: in small decisions, repeated for decades.', ${img.heritage}, 'center 40%')}"></section>
+  <section class="max-w-[88rem] mx-auto px-6 lg:px-12 py-28 lg:py-40">
+    <ol class="space-y-24 lg:space-y-36">
+      <li th:each="c, s : ${chapters}" class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-baseline" th:classappend="${s.odd} ? '' : 'lg:text-right'">
+        <p class="display text-7xl lg:text-9xl text-gold-dark/80 lg:col-span-4" th:classappend="${s.odd} ? '' : 'lg:col-start-9 lg:order-2'" th:text="${t[c[0]]}"></p>
+        <div class="lg:col-span-5" th:classappend="${s.odd} ? 'lg:col-start-6' : 'lg:col-start-4 lg:order-1'">
+          <h2 class="font-serif text-3xl lg:text-4xl text-ink mb-4" th:text="${t[c[1]]}"></h2>
+          <p class="text-charcoal/80 leading-relaxed" th:text="${t[c[2]]}"></p>
+        </div>
+      </li>
+    </ol>
+  </section>
+  <section class="bg-cream">
+    <div class="max-w-[88rem] mx-auto grid grid-cols-1 lg:grid-cols-2 items-center">
+      <div th:replace="~{fragments :: photo(${img.lifestyle}, '', 'aspect-[4/3]', '', 'center', false, false)}"></div>
+      <div class="reveal px-6 lg:px-20 py-20">
+        <p class="eyebrow mb-5" th:text="${t['Philosophy']}"></p>
+        <blockquote class="font-serif text-3xl lg:text-4xl text-ink leading-snug" th:text="${t['A fine watch is not bought to tell the time. It is kept to mark it.']}"></blockquote>
+      </div>
+    </div>
+  </section>
+</div>
+</th:block>
+</body>
+</html>
