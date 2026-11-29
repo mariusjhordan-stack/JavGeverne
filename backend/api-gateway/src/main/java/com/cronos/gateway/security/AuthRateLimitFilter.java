@@ -17,11 +17,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Fixed-window limit per client address on the credential endpoints. In-memory: one gateway instance. */
+/** Fixed-window limit per client address on the credential endpoints and, counted separately, on the paid AI advisor. In-memory: one gateway instance. */
 @Component
 public class AuthRateLimitFilter implements GlobalFilter, Ordered {
 
-    private static final Set<String> LIMITED = Set.of("/api/auth/login", "/api/auth/register", "/api/auth/refresh");
+    private static final Set<String> LIMITED = Set.of("/api/auth/login", "/api/auth/google", "/api/auth/register", "/api/auth/refresh");
+    private static final String ADVISOR = "/api/advisor/chat";
     private static final long WINDOW_MILLIS = 60_000;
     private static final int MAX_TRACKED_CLIENTS = 50_000;
 
@@ -29,12 +30,15 @@ public class AuthRateLimitFilter implements GlobalFilter, Ordered {
 
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
     private final int limit;
+    private final int advisorLimit;
     private final int trustedProxyCount;
 
     public AuthRateLimitFilter(
             @Value("${app.rate-limit.auth-requests-per-minute}") int limit,
+            @Value("${app.rate-limit.advisor-requests-per-minute}") int advisorLimit,
             @Value("${app.rate-limit.trusted-proxy-count}") int trustedProxyCount) {
         this.limit = limit;
+        this.advisorLimit = advisorLimit;
         this.trustedProxyCount = trustedProxyCount;
     }
 
@@ -46,16 +50,18 @@ public class AuthRateLimitFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
-        if (!HttpMethod.POST.equals(request.getMethod()) || !LIMITED.contains(request.getPath().value())) {
+        String path = request.getPath().value();
+        boolean advisor = path.equals(ADVISOR) || path.equals(ADVISOR + "/");
+        if (!HttpMethod.POST.equals(request.getMethod()) || !(advisor || LIMITED.contains(path))) {
             return chain.filter(exchange);
         }
         long now = System.currentTimeMillis();
         if (windows.size() > MAX_TRACKED_CLIENTS) {
             windows.values().removeIf(w -> now - w.start() >= WINDOW_MILLIS);
         }
-        Window window = windows.merge(clientAddress(request), new Window(now, 1),
+        Window window = windows.merge((advisor ? "advisor:" : "") + clientAddress(request), new Window(now, 1),
                 (old, fresh) -> now - old.start() >= WINDOW_MILLIS ? fresh : new Window(old.start(), old.count() + 1));
-        if (window.count() > limit) {
+        if (window.count() > (advisor ? advisorLimit : limit)) {
             long retryAfter = Math.max(1, (WINDOW_MILLIS - (now - window.start())) / 1000);
             exchange.getResponse().getHeaders().set("Retry-After", String.valueOf(retryAfter));
             return Errors.write(exchange, HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many attempts. Try again later");

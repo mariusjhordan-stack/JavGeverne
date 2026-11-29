@@ -10,7 +10,7 @@ public final class AccessRules {
     public enum Access { PUBLIC, AUTHENTICATED, ADMIN, NOT_FOUND, BAD_REQUEST }
 
     private static final Set<String> PUBLIC_AUTH_POSTS = Set.of(
-            "/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout");
+            "/api/auth/login", "/api/auth/google", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout");
 
     private AccessRules() {}
 
@@ -27,11 +27,14 @@ public final class AccessRules {
         if (path.startsWith("/api/admin/")) {
             return Access.ADMIN;
         }
-        if (HttpMethod.POST.equals(method) && (PUBLIC_AUTH_POSTS.contains(path) || path.equals("/api/payments/webhook"))) {
+        if (HttpMethod.POST.equals(method) && (PUBLIC_AUTH_POSTS.contains(path) || path.equals("/api/payments/webhook")
+                || path.equals("/api/advisor/chat"))) {
             return Access.PUBLIC;
         }
         boolean read = HttpMethod.GET.equals(method) || HttpMethod.HEAD.equals(method);
-        if (read && (under(path, "/api/products") || under(path, "/api/brands") || under(path, "/api/categories"))) {
+        // Try-on designs are public; try-on photos stay AUTHENTICATED below.
+        if (read && (under(path, "/api/products") || under(path, "/api/brands") || under(path, "/api/categories")
+                || under(path, "/api/tryon/designs"))) {
             return Access.PUBLIC;
         }
         return Access.AUTHENTICATED;
