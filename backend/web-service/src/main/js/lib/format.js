@@ -2,7 +2,7 @@
  * What the visitor reads prices and dates in. LanguageProvider keeps it current; components that
  * call money() re-render with the language context, so a change shows everywhere at once.
  */
-export const LOCALES = { es: 'es-PE', en: 'en-US', fr: 'fr-FR', de: 'de-CH', it: 'it-IT', pt: 'pt-BR', zh: 'zh-CN' };
+export const LOCALES = { es: 'es-PE', en: 'en-US', pt: 'pt-BR' };
 export const CURRENCIES = [
   { code: 'PEN', symbol: 'S/', name: 'Peruvian soles' },
   { code: 'USD', symbol: '$', name: 'US dollars' },
