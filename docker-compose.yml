@@ -70,7 +70,7 @@ services:
       CATALOG_SERVICE_URL: http://catalog-service:8082
       NOTIFICATION_SERVICE_URL: http://notification-service:8085
       ORDER_RESERVATION_TTL_MINUTES: ${ORDER_RESERVATION_TTL_MINUTES:-60}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-5173}}
     depends_on:
       postgres: { condition: service_healthy }
       catalog-service: { condition: service_healthy }
@@ -85,7 +85,8 @@ services:
     environment:
       <<: *common-env
       ORDER_SERVICE_URL: http://order-service:8083
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-5173}}
+      FRONTEND_ALLOWED_ORIGINS: ${FRONTEND_ALLOWED_ORIGINS:-http://localhost:${FRONTEND_PORT:-5173},https://localhost:${FRONTEND_HTTPS_PORT:-5443},http://localhost:8080}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_API_BASE_URL: ${STRIPE_API_BASE_URL:-https://api.stripe.com}

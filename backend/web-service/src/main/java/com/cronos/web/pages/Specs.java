@@ -1,6 +1,7 @@
 package com.cronos.web.pages;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,21 +32,22 @@ public record Specs(String reference, String diameter, List<Group> groups) {
     public static Specs of(Map<String, Object> p) {
         List<Group> groups = new ArrayList<>();
         String movement = text(p.get("movementType"));
-        add(groups, "Movement", List.of(
+        add(groups, "Movement", Arrays.asList(
                 row("Type", movement == null ? null : movement.toLowerCase(Locale.ROOT), true, null),
                 row("Power reserve", text(p.get("powerReserve")), true, null)));
-        add(groups, "Case", List.of(
+        add(groups, "Case", Arrays.asList(
                 row("Material", text(p.get("caseMaterial")), true, null),
                 row("Diameter", diameter(p.get("caseDiameter")), false, null),
                 row("Water resistance", water(text(p.get("waterResistance"))), false, null),
                 row("Crystal", text(p.get("crystalType")), true, null)));
         String dial = text(p.get("dialColor"));
-        add(groups, "Dial and strap", List.of(
+        add(groups, "Dial and strap", Arrays.asList(
                 row("Dial", dial, true, dial == null ? null : DIALS.get(dial.toLowerCase(Locale.ROOT))),
                 row("Strap", text(p.get("strapMaterial")), true, null)));
         return new Specs(text(p.get("referenceNumber")), diameter(p.get("caseDiameter")), groups);
     }
 
+    /** Null when the catalogue has no value, so the row is left out (hence Arrays.asList, which accepts nulls). */
     private static Row row(String label, String value, boolean translate, String swatch) {
         return value == null ? null : new Row(label, value, translate, swatch);
     }

@@ -129,18 +129,19 @@ public final class Formats {
         return end.matcher(text).find() ? end.matcher(text).replaceFirst(" " + unit) : text + " " + unit;
     }
 
+    // The maps come from Map.of, which throws on a null key: an order without a status is shown as unknown.
     public String statusLabel(String status) {
-        Status known = ORDER_STATUS.get(status);
+        Status known = status == null ? null : ORDER_STATUS.get(status);
         return known == null ? status : known.label();
     }
 
     public String statusTone(String status) {
-        Status known = ORDER_STATUS.get(status);
+        Status known = status == null ? null : ORDER_STATUS.get(status);
         return known == null ? "gray" : known.tone();
     }
 
     public String paymentTone(String status) {
-        return PAYMENT_TONE.getOrDefault(status, "gray");
+        return status == null ? "gray" : PAYMENT_TONE.getOrDefault(status, "gray");
     }
 
     public String symbol() {

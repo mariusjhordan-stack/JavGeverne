@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${lang}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${t['Sales receipt']} ${receiptNumber} · Cronos Genève|">Sales receipt · Cronos Genève</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="module" src="/assets/js/receipt.js"></script>
+  <style>
+    body { margin: 0; background: #eee9df; color: #100e0b; font-family: Jost, Arial, sans-serif; }
+    .receipt { width: 210mm; min-height: 297mm; box-sizing: border-box; margin: 20px auto; padding: 19mm 18mm 16mm; background: #fffdfa; box-shadow: 0 14px 50px #100e0b20; }
+    .receipt-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .receipt-rule { border-color: #c9a46a; }
+    .receipt-table { width: 100%; border-collapse: collapse; }
+    .receipt-table th, .receipt-table td { padding: 10px 8px; border-bottom: 1px solid #e9e0d1; }
+    .receipt-table th:first-child, .receipt-table td:first-child { padding-left: 0; }
+    .receipt-table th:last-child, .receipt-table td:last-child { padding-right: 0; }
+    .receipt-table tr { break-inside: avoid; }
+    @page { size: A4; margin: 0; }
+    @media print {
+      html, body { width: 210mm; margin: 0; background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .receipt { margin: 0; box-shadow: none; min-height: 297mm; page-break-after: avoid; }
+      .no-print { display: none !important; }
+    }
+    @media screen and (max-width: 850px) { .receipt { width: 100%; min-height: auto; margin: 0; padding: 32px 20px; } }
+  </style>
+</head>
+<body>
+<div class="no-print mx-auto max-w-4xl flex flex-wrap gap-3 justify-end p-5">
+  <a th:href="@{/orders/{id}(id=${order.id})}" class="border border-[#100e0b] px-5 py-3 text-sm" th:text="${t['Back to order']}">Back to order</a>
+  <button type="button" data-print-receipt class="bg-[#100e0b] text-white px-5 py-3 text-sm" th:text="${t['Print / Save PDF']}">Print / Save PDF</button>
+</div>
+<main class="receipt">
+  <header class="flex items-start justify-between gap-6 border-b-2 receipt-rule pb-8">
+    <div class="flex items-center gap-4">
+      <img src="/favicon.svg" alt="" width="54" height="54">
+      <div>
+        <p class="receipt-serif text-3xl leading-none">Cronos Genève</p>
+        <p class="text-[10px] tracking-[0.22em] uppercase text-[#8d7048] mt-2" th:text="${t['A curated watch collection']}"></p>
+      </div>
+    </div>
+    <p class="text-right text-xs leading-relaxed text-[#605b53]" th:text="${t['Demo address: Geneva, Switzerland']}"></p>
+  </header>
+
+  <div class="flex flex-wrap justify-between gap-6 mt-10 mb-10">
+    <div>
+      <p class="text-[10px] uppercase tracking-[0.2em] text-[#8d7048]" th:text="${t['Payment receipt']}"></p>
+      <h1 class="receipt-serif text-4xl mt-1" th:text="${t['Sales receipt']}">Sales receipt</h1>
+      <p class="text-sm mt-2" th:text="${receiptNumber}"></p>
+    </div>
+    <div class="text-right text-sm">
+      <p class="text-xs uppercase tracking-widest text-[#766e62]" th:text="${t['Issue date']}"></p>
+      <p th:text="${fmt.dateTime(order.paidAt != null ? order.paidAt : order.createdAt)}"></p>
+    </div>
+  </div>
+
+  <section class="grid grid-cols-2 gap-8 mb-10 text-sm">
+    <div>
+      <h2 class="text-xs uppercase tracking-widest text-[#8d7048] mb-2" th:text="${t['Customer']}"></h2>
+      <p class="font-medium" th:text="${customerName}"></p>
+      <p class="text-[#605b53] break-all" th:text="${order.userEmail}"></p>
+    </div>
+    <div th:if="${order.shippingAddress != null && !#strings.isEmpty(order.shippingAddress)}">
+      <h2 class="text-xs uppercase tracking-widest text-[#8d7048] mb-2" th:text="${t['Shipping address']}"></h2>
+      <p class="whitespace-pre-line" th:text="${order.shippingAddress}"></p>
+    </div>
+  </section>
+
+  <table class="receipt-table text-sm mb-8">
+    <thead class="bg-[#f5efe4] text-[#5b5041] text-xs uppercase tracking-wider">
+      <tr><th class="text-left" th:text="${t['Reference / item']}"></th><th class="text-center" th:text="${t['Qty']}"></th><th class="text-right" th:text="${t['Unit price']}"></th><th class="text-right" th:text="${t['Line total']}"></th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="item : ${order.items}">
+        <td th:text="${item.productName == null ? t['Item'] : item.productName}"></td>
+        <td class="text-center" th:text="${item.quantity}"></td>
+        <td class="text-right whitespace-nowrap" th:text="${fmt.moneyExact(item.unitPrice, order.currency)}"></td>
+        <td class="text-right whitespace-nowrap" th:text="${fmt.moneyExact(item.totalPrice, order.currency)}"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="ml-auto max-w-xs text-sm space-y-2">
+    <div class="flex justify-between"><span th:text="${t['Subtotal']}"></span><span th:text="${fmt.moneyExact(order.subtotal, order.currency)}"></span></div>
+    <div class="flex justify-between"><span th:text="${t['Shipping']}"></span><span th:text="${shipping.signum() == 0 ? t['Complimentary'] : fmt.moneyExact(shipping, order.currency)}"></span></div>
+    <div th:if="${hasTax}" class="flex justify-between"><span th:text="${t['Recorded tax']}"></span><span th:text="${fmt.moneyExact(order.tax, order.currency)}"></span></div>
+    <p th:unless="${hasTax}" class="text-xs text-[#766e62]" th:text="${t['Prices include taxes; no separate tax amount is recorded.']}"></p>
+    <div class="flex justify-between border-t-2 receipt-rule pt-3 font-semibold text-lg"><span th:text="${t['Total']}"></span><span th:text="${fmt.moneyExact(order.total, order.currency)}"></span></div>
+  </div>
+
+  <section class="mt-12 border-t border-[#e9e0d1] pt-5 text-sm">
+    <h2 class="text-xs uppercase tracking-widest text-[#8d7048] mb-2" th:text="${t['Payment']}"></h2>
+    <p th:text="|${t['Card (Stripe)']} · ${t.get(fmt.statusLabel(order.status))}|"></p>
+    <p th:if="${payment != null && payment.preferenceId != null}" class="text-xs text-[#605b53] mt-1 break-all" th:text="|${t['Stripe session reference']}: ${payment.preferenceId}|"></p>
+  </section>
+
+  <footer class="mt-16 pt-5 border-t border-[#e9e0d1] text-center text-xs text-[#6b645c]">
+    <p th:text="${t['Academic demonstration document, without tax validity.']}">Academic demonstration document, without tax validity.</p>
+  </footer>
+</main>
+</body>
+</html>

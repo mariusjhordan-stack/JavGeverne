@@ -42,7 +42,7 @@ import java.util.UUID;
 public class PaymentService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
-    private static final Set<String> PAYABLE = Set.of("PENDING", "PAYMENT_FAILED");
+    private static final Set<String> PAYABLE = Set.of("PENDING", "PAYMENT_PENDING", "PAYMENT_FAILED");
     private static final Duration MIN_SESSION_LIFETIME = Duration.ofMinutes(30);
     private static final Duration MAX_SESSION_LIFETIME = Duration.ofHours(24);
 
@@ -78,7 +78,7 @@ public class PaymentService {
         this.objectMapper = objectMapper;
     }
 
-    public CheckoutResponse startCheckout(UUID orderId, RequestUser user) {
+    public CheckoutResponse startCheckout(UUID orderId, String returnOrigin, RequestUser user) {
         if (!properties.isConfigured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_PROVIDER_NOT_CONFIGURED",
                     "Online payment is not available right now. Your order is saved and you can pay later");
@@ -95,11 +95,35 @@ public class PaymentService {
             throw ApiException.conflict("ORDER_NOT_PAYABLE", "This order has nothing to pay");
         }
         Payment payment = paymentRepository.findByOrderId(orderId).orElseGet(() -> new Payment(orderId, order.userId()));
+        if ("PAYMENT_PENDING".equals(order.status()) && payment.getPreferenceId() == null)
+            throw ApiException.conflict("CHECKOUT_IN_PROGRESS", "A payment for this order is already being processed");
         if (payment.getStatus() == PaymentStatus.APPROVED || payment.getStatus() == PaymentStatus.REFUNDED) {
             throw ApiException.conflict("ORDER_NOT_PAYABLE", "This order was already paid");
         }
 
-        JsonNode session = stripe.createCheckoutSession(buildSession(order), UUID.randomUUID().toString());
+        // Reconcile the existing Stripe session before offering another charge. An open session is reused.
+        if (payment.getPreferenceId() != null) {
+            JsonNode existing = stripe.getCheckoutSession(payment.getPreferenceId());
+            if (existing == null) throw ApiException.conflict("CHECKOUT_IN_PROGRESS", "The previous checkout could not be verified");
+            applySafely(toInfo(existing, null), "sync");
+            payment = paymentRepository.findByOrderId(orderId).orElseThrow();
+            if (payment.getStatus() == PaymentStatus.APPROVED || payment.getStatus() == PaymentStatus.REFUNDED) {
+                throw ApiException.conflict("ORDER_NOT_PAYABLE", "This order was already paid");
+            }
+            if (!"expired".equals(existing.path("status").asText())
+                    && !"complete".equals(existing.path("status").asText())) {
+                if (payment.getCheckoutUrl() != null && !payment.getCheckoutUrl().isBlank()) {
+                    orderClient.reportPaymentResult(orderId, "PENDING", payment.getPreferenceId());
+                    return new CheckoutResponse(orderId, payment.getPreferenceId(), payment.getCheckoutUrl());
+                }
+                throw ApiException.conflict("CHECKOUT_IN_PROGRESS", "A checkout is already open for this order");
+            }
+            if (payment.getStatus() == PaymentStatus.IN_PROCESS)
+                throw ApiException.conflict("CHECKOUT_IN_PROGRESS", "The previous payment is still being processed");
+        }
+
+        String idempotencyKey = orderId + ":" + (payment.getPreferenceId() == null ? "initial" : payment.getPreferenceId());
+        JsonNode session = stripe.createCheckoutSession(buildSession(order, returnOrigin), idempotencyKey);
         payment.setAmount(order.total());
         payment.setCurrency(order.currency());
         payment.setPayerEmail(order.userEmail());
@@ -110,15 +134,16 @@ public class PaymentService {
         } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict("CHECKOUT_IN_PROGRESS", "A checkout for this order was just started. Try again");
         }
+        orderClient.reportPaymentResult(orderId, "PENDING", payment.getPreferenceId());
         return new CheckoutResponse(orderId, payment.getPreferenceId(), payment.getCheckoutUrl());
     }
 
-    private MultiValueMap<String, String> buildSession(OrderSnapshot order) {
+    private MultiValueMap<String, String> buildSession(OrderSnapshot order, String returnOrigin) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("mode", "payment");
-        form.add("success_url", appendQuery(properties.returnUrl("success"),
+        form.add("success_url", appendQuery(properties.returnUrl("success", returnOrigin),
                 "order=" + order.id() + "&session_id={CHECKOUT_SESSION_ID}"));
-        form.add("cancel_url", appendQuery(properties.returnUrl("failure"), "order=" + order.id()));
+        form.add("cancel_url", appendQuery(properties.returnUrl("cancel", returnOrigin), "order=" + order.id()));
         form.add("client_reference_id", order.id().toString());
         form.add("customer_email", order.userEmail());
         form.add("metadata[orderId]", order.id().toString());
@@ -240,6 +265,11 @@ public class PaymentService {
             JsonNode session = stripe.getCheckoutSession(payment.getPreferenceId());
             if (session != null) {
                 applySafely(toInfo(session, null), "sync");
+                if ("open".equals(session.path("status").asText())
+                        && !"paid".equals(session.path("payment_status").asText())) {
+                    // Retry the initial order transition if it failed after Stripe created the session.
+                    orderClient.reportPaymentResult(orderId, "PENDING", payment.getPreferenceId());
+                }
             }
         });
     }
