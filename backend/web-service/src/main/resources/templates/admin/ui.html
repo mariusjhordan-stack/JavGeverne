@@ -93,12 +93,12 @@
   <table class="w-full text-sm tabular [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5">
     <thead>
       <tr class="text-left text-[0.6rem] font-medium tracking-[0.26em] uppercase text-gold-dark bg-cream/70 border-b border-gold-dark/20">
-        <th th:each="h : ${head}" scope="col" class="py-3.5 pr-6 font-medium whitespace-nowrap" th:text="${h == '' ? '' : t[h]}"></th>
+        <th th:each="h : ${head}" scope="col" class="py-3.5 pr-6 font-medium whitespace-nowrap" th:text="${h == '' ? '' : t.get(h)}"></th>
       </tr>
     </thead>
     <tbody class="divide-y divide-ink/[0.06] [&_tr]:transition-colors [&_tr:hover]:bg-cream/45" th:insert="${rows}"></tbody>
   </table>
-  <p th:if="${empty != null}" class="py-14 text-center font-serif italic text-lg text-charcoal/55" th:text="${t[empty]}"></p>
+  <p th:if="${empty != null}" class="py-14 text-center font-serif italic text-lg text-charcoal/55" th:text="${t.get(empty)}"></p>
 </div>
 
 <!--/* Previous / next, keeping the page's other parameters (base already holds them). */-->
