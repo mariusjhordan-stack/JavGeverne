@@ -29,11 +29,13 @@ stripe:
   webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
   api-base-url: ${STRIPE_API_BASE_URL:https://api.stripe.com}
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  allowed-frontend-origins: ${FRONTEND_ALLOWED_ORIGINS:http://localhost:8080}
   success-url: ${STRIPE_SUCCESS_URL:}
   cancel-url: ${STRIPE_CANCEL_URL:}
   webhook-max-age-seconds: ${STRIPE_WEBHOOK_MAX_AGE_SECONDS:300}
   reconcile-enabled: true
   reconcile-interval-ms: ${STRIPE_RECONCILE_INTERVAL_MS:300000}
+  reconcile-initial-delay-ms: ${STRIPE_RECONCILE_INITIAL_DELAY_MS:45000}
 
 server.error.include-message: never
 

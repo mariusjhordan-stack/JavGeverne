@@ -31,7 +31,7 @@ public class PaymentReconciliationJob {
         this.properties = properties;
     }
 
-    @Scheduled(fixedDelayString = "${stripe.reconcile-interval-ms:300000}", initialDelayString = "${stripe.reconcile-interval-ms:300000}")
+    @Scheduled(fixedDelayString = "${stripe.reconcile-interval-ms:300000}", initialDelayString = "${stripe.reconcile-initial-delay-ms:45000}")
     public void run() {
         if (!properties.isConfigured()) {
             return;

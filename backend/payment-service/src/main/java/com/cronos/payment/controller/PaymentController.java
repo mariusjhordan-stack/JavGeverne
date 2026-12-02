@@ -16,7 +16,7 @@ import java.util.UUID;
 @RequestMapping("/api/payments")
 public class PaymentController {
 
-    public record CheckoutRequest(@NotNull UUID orderId) {}
+    public record CheckoutRequest(@NotNull UUID orderId, String returnOrigin) {}
 
     private final PaymentService paymentService;
 
@@ -26,7 +26,7 @@ public class PaymentController {
 
     @PostMapping("/preference")
     public CheckoutResponse startCheckout(@Valid @RequestBody CheckoutRequest request, @AuthenticationPrincipal RequestUser user) {
-        return paymentService.startCheckout(request.orderId(), user);
+        return paymentService.startCheckout(request.orderId(), request.returnOrigin(), user);
     }
 
     /** Public by necessity; authenticated by Stripe's signature instead of a session. */

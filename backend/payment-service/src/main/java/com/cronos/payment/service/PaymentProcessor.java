@@ -57,6 +57,10 @@ public class PaymentProcessor {
             return Outcome.IGNORED;
         }
         Payment payment = found.get();
+        if (!info.id().equals(payment.getPreferenceId())) {
+            log.error("Provider session {} is not the active checkout for order {}; investigate any late charge", info.id(), orderId);
+            return Outcome.IGNORED;
+        }
         if (info.transactionAmount() == null || payment.getAmount().compareTo(info.transactionAmount()) != 0) {
             log.error("Amount mismatch on provider payment {} for order {}: expected {}, provider says {}",
                     info.id(), orderId, payment.getAmount(), info.transactionAmount());

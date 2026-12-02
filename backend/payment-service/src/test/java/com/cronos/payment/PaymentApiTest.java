@@ -256,7 +256,7 @@ class PaymentApiTest {
         assertThat(form.get("line_items[0][quantity]")).isEqualTo("1");
         assertThat(form.get("client_reference_id")).isEqualTo(order.toString());
         assertThat(form.get("success_url")).contains("/checkout/success?order=" + order + "&session_id={CHECKOUT_SESSION_ID}");
-        assertThat(form.get("cancel_url")).contains("/checkout/failure?order=" + order);
+        assertThat(form.get("cancel_url")).contains("/checkout/cancel?order=" + order);
         assertThat(form.get("expires_at")).isNotBlank();
         Payment stored = payments.findByOrderId(order).orElseThrow();
         assertThat(stored.getAmount()).isEqualByComparingTo("9150.00");
@@ -273,6 +273,34 @@ class PaymentApiTest {
         mvc.perform(as(post("/api/payments/preference"), alice, "USER")
                         .content("{\"orderId\":\"" + newOrder(alice, "PAID", "100.00") + "\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void repeatedCheckoutReusesTheOpenSessionAndPaidOrderCannotStartAgain() throws Exception {
+        UUID order = newOrder(alice, "PENDING", "100.00");
+        String first = checkout(alice, order);
+        assertThat(checkout(alice, order)).isEqualTo(first);
+        assertThat(checkoutForms).hasSize(1);
+        setSession(first, "succeeded", "100.00", "USD");
+        mvc.perform(as(post("/api/payments/preference"), alice, "USER")
+                        .content("{\"orderId\":\"" + order + "\"}"))
+                .andExpect(status().isConflict());
+        assertThat(checkoutForms).hasSize(1);
+    }
+
+    @Test
+    void returnOriginMustBeAllowedExactly() throws Exception {
+        UUID allowed = newOrder(alice, "PENDING", "100.00");
+        mvc.perform(as(post("/api/payments/preference"), alice, "USER")
+                        .content("{\"orderId\":\"" + allowed + "\",\"returnOrigin\":\"http://localhost:8080\"}"))
+                .andExpect(status().isOk());
+        assertThat(checkoutForms.get(0).get("success_url")).startsWith("http://localhost:8080/checkout/success");
+
+        UUID denied = newOrder(alice, "PENDING", "100.00");
+        mvc.perform(as(post("/api/payments/preference"), alice, "USER")
+                        .content("{\"orderId\":\"" + denied + "\",\"returnOrigin\":\"https://evil.test\"}"))
+                .andExpect(status().isOk());
+        assertThat(checkoutForms.get(1).get("success_url")).startsWith("https://shop.cronos.test/checkout/success");
     }
 
     @Test
@@ -310,7 +338,7 @@ class PaymentApiTest {
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.APPROVED);
         assertThat(payment.getVerifiedAt()).isNotNull();
         assertThat(payment.getExternalPaymentId()).isEqualTo(session);
-        assertThat(orderResults).containsExactly(order + ":APPROVED:" + session);
+        assertThat(orderResults).containsExactly(order + ":PENDING:" + session, order + ":APPROVED:" + session);
         assertThat(events.findByPaymentIdOrderByCreatedAtAscIdAsc(payment.getId())).hasSize(1);
     }
 
@@ -328,7 +356,7 @@ class PaymentApiTest {
         mvc.perform(webhook("charge.refunded", "{\"id\":\"ch_test_1\",\"payment_intent\":\"pi_" + session + "\"}"))
                 .andExpect(status().isOk());
         assertThat(statusOf(order)).isEqualTo(PaymentStatus.REFUNDED);
-        assertThat(orderResults).containsExactly(order + ":PENDING:" + session, order + ":APPROVED:" + session,
+        assertThat(orderResults).containsExactly(order + ":PENDING:" + session, order + ":PENDING:" + session, order + ":APPROVED:" + session,
                 order + ":REFUNDED:" + session);
     }
 
@@ -345,6 +373,6 @@ class PaymentApiTest {
         mvc.perform(as(post("/api/payments/order/" + order + "/sync"), bob, "USER")).andExpect(status().isNotFound());
         mvc.perform(as(post("/api/payments/order/" + order + "/sync"), alice, "USER"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
-        assertThat(orderResults).containsExactly(order + ":APPROVED:" + session);
+        assertThat(orderResults).containsExactly(order + ":PENDING:" + session, order + ":APPROVED:" + session);
     }
 }
