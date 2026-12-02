@@ -32,9 +32,9 @@
   <div th:replace="~{fragments :: photo(${image}, '', 'absolute inset-0 !bg-ink', 'opacity-60', ${position}, true, true)}"></div>
   <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/20" aria-hidden="true"></div>
   <div class="reveal reveal-fade relative z-10 max-w-[88rem] w-full mx-auto px-6 lg:px-12 pb-16 lg:pb-24 pt-40">
-    <div th:replace="~{fragments :: sectionMark(null, ${t[eyebrow]}, true, 'mb-8')}"></div>
+    <div th:replace="~{fragments :: sectionMark(null, ${t.get(eyebrow)}, true, 'mb-8')}"></div>
     <h1 class="display text-5xl sm:text-6xl lg:text-8xl max-w-4xl"><th:block th:text="${before}"></th:block><th:block th:if="${gold != null}"> <em class="text-gold" th:text="${gold}"></em></th:block><th:block th:if="${after != null}" th:text="${' ' + after}"></th:block></h1>
-    <p th:if="${intro != null}" class="text-[#f7f3ec]/75 leading-relaxed max-w-xl mt-8" th:text="${t[intro]}"></p>
+    <p th:if="${intro != null}" class="text-[#f7f3ec]/75 leading-relaxed max-w-xl mt-8" th:text="${t.get(intro)}"></p>
     <div class="minute-track minute-track-light mt-14 max-w-xl" aria-hidden="true"></div>
   </div>
 </section>

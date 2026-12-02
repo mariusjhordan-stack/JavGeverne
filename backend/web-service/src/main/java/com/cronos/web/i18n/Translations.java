@@ -23,8 +23,7 @@ public class Translations {
     public record Language(String code, String name) { }
 
     public static final List<Language> LANGUAGES = List.of(
-            new Language("es", "Español"), new Language("en", "English"), new Language("fr", "Français"),
-            new Language("de", "Deutsch"), new Language("it", "Italiano"), new Language("pt", "Português"), new Language("zh", "中文"));
+            new Language("es", "Español"), new Language("en", "English"), new Language("pt", "Português"));
     public static final String DEFAULT = "es";
 
     private final Map<String, Map<String, String>> dictionaries = new HashMap<>();

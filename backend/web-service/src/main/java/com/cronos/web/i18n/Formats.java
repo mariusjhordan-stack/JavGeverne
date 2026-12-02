@@ -29,8 +29,7 @@ public final class Formats {
     /** Units of each currency per US dollar. Indicative only. */
     public static final Map<String, Double> RATES = Map.of("USD", 1.0, "PEN", 3.38, "EUR", 0.86);
     public static final String DEFAULT_CURRENCY = "USD";
-    private static final Map<String, String> LOCALES = Map.of("es", "es-PE", "en", "en-US", "fr", "fr-FR", "de", "de-CH",
-            "it", "it-IT", "pt", "pt-BR", "zh", "zh-CN");
+    private static final Map<String, String> LOCALES = Map.of("es", "es-PE", "en", "en-US", "pt", "pt-BR");
 
     public record Status(String label, String tone) { }
 

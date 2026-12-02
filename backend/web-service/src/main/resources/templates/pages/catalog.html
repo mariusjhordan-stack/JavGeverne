@@ -27,7 +27,7 @@
         <input th:if="${categoryId != ''}" type="hidden" name="categoryId" th:value="${categoryId}">
         <button type="button" data-menu-button th:aria-label="${t['Sort products']}" aria-expanded="false" aria-controls="catalog-sort-options"
                 class="flex w-full items-center justify-between border-b hairline py-3 text-left text-xs tracking-[0.18em] uppercase transition-colors hover:border-gold focus-visible:border-gold focus-visible:outline-none">
-          <span th:text="${t[sortLabel]}">Sort by</span>
+          <span th:text="${t.get(sortLabel)}">Sort by</span>
           <span class="inline-flex transition-transform" data-chevron th:utext="${@icons.svg('chevron-down', 14, 'ml-3 h-3.5 w-3.5 shrink-0')}"></span>
         </button>
         <div id="catalog-sort-options" role="group" th:aria-label="${t['Sort products']}" hidden data-menu-panel
