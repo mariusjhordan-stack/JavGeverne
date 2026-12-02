@@ -762,5 +762,13 @@
  "Back to the home page": "Voltar à página inicial",
  "This form has expired. Reload the page and try again.": "Este formulário expirou. Recarregue a página e tente novamente.",
  "Quantity": "Quantidade",
- "Apply": "Aplicar"
+ "Apply": "Aplicar",
+ "This order is already paid.": "Este pedido já foi pago.",
+ "We could not check your order right now.": "Não foi possível consultar seu pedido agora.",
+ "Your payment may still be processing. Please check your orders shortly.": "Seu pagamento pode ainda estar em processamento. Consulte seus pedidos em instantes.",
+ "Payment has not been confirmed yet": "O pagamento ainda não foi confirmado",
+ "Please check your order again shortly; payment is still being verified.": "Consulte seu pedido novamente em instantes; o pagamento ainda está sendo verificado.",
+ "We could not reach the payment provider. Please check your order again shortly.": "Não conseguimos acessar o provedor de pagamentos. Consulte seu pedido novamente em instantes.",
+ "The return link was unrecognized; the order status above comes from our server.": "O link de retorno não foi reconhecido; o status exibido vem do nosso servidor.",
+ "Resume payment": "Retomar pagamento"
 }

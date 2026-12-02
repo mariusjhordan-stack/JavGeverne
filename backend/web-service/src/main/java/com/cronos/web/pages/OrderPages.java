@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -105,7 +106,8 @@ public class OrderPages {
         Visitor.saveCart(response, Map.of());
         String id = String.valueOf(order.get("id"));
         try {
-            Map<String, Object> checkout = gateway.user().post("/api/payments/preference", Gateway.body("orderId", id));
+            Map<String, Object> checkout = gateway.user().post("/api/payments/preference", Gateway.body("orderId", id,
+                    "returnOrigin", origin(request)));
             return "redirect:" + checkout.get("checkoutUrl");
         } catch (SessionExpiredException e) {
             throw e;
@@ -117,6 +119,29 @@ public class OrderPages {
         }
     }
 
+    private static String origin(HttpServletRequest request) {
+        int port = request.getServerPort();
+        return request.getScheme() + "://" + request.getServerName()
+                + (("http".equals(request.getScheme()) && port == 80) || ("https".equals(request.getScheme()) && port == 443)
+                ? "" : ":" + port);
+    }
+
+    private static String validId(String value) {
+        try { return UUID.fromString(value).toString(); }
+        catch (RuntimeException e) { return null; }
+    }
+
+    private boolean syncQuietly(String id) {
+        try {
+            gateway.user().post("/api/payments/order/" + id + "/sync", null);
+            return true;
+        } catch (SessionExpiredException e) {
+            throw e;
+        } catch (ApiException e) {
+            return e.notFound(); // an order may exist before any payment session was started
+        }
+    }
+
     /**
      * Where the payment provider sends the customer back. Nothing in the address is believed: the server is asked to
      * verify the payment with the provider, and the order's real status is shown. Until it settles the page looks again.
@@ -125,35 +150,36 @@ public class OrderPages {
     public String result(@PathVariable String outcome, @RequestParam(required = false) String order,
                          @RequestParam(name = "external_reference", required = false) String reference,
                          @RequestParam(defaultValue = "1") int attempt, Model model) {
-        String id = filled(order) ? order : reference;
+        String id = validId(filled(order) ? order : reference);
         model.addAttribute("outcome", outcome);
-        if (!filled(id)) {
+        if (id == null) {
             model.addAttribute("state", "missing");
             return "pages/checkout-result";
         }
-        try {
-            gateway.user().post("/api/payments/order/" + id + "/sync", null);
-        } catch (SessionExpiredException e) {
-            throw e;
-        } catch (ApiException ignored) {
-            // the order's own status is shown anyway
-        }
+        // Read the owned order first, so a foreign or nonexistent id cannot trigger a payment sync.
         Map<String, Object> current;
         try {
             current = gateway.user().map("/api/orders/" + id);
         } catch (SessionExpiredException e) {
             throw e;
         } catch (ApiException e) {
-            model.addAttribute("state", "missing");
+            model.addAttribute("state", e.notFound() ? "missing" : "unavailable");
             return "pages/checkout-result";
         }
+        boolean verified = syncQuietly(id);
+        if (verified) {
+            try { current = gateway.user().map("/api/orders/" + id); }
+            catch (SessionExpiredException e) { throw e; }
+            catch (ApiException e) { verified = false; }
+        }
         String status = String.valueOf(current.get("status"));
-        boolean done = SETTLED.contains(status) || attempt >= ATTEMPTS;
+        boolean done = SETTLED.contains(status) || attempt >= ATTEMPTS || !verified;
         model.addAttribute("state", done ? "done" : "checking");
         model.addAttribute("order", current);
+        model.addAttribute("verified", verified);
         model.addAttribute("paid", PAID.contains(status));
         model.addAttribute("failed", Set.of("PAYMENT_FAILED", "CANCELLED", "REFUNDED").contains(status));
-        model.addAttribute("nextUrl", done ? null : "/checkout/" + outcome + "?order=" + id + "&attempt=" + (attempt + 1));
+        model.addAttribute("nextUrl", done ? null : "/checkout/" + ("success".equals(outcome) ? "success" : "cancel") + "?order=" + id + "&attempt=" + (attempt + 1));
         return "pages/checkout-result";
     }
 
@@ -174,39 +200,63 @@ public class OrderPages {
 
     @GetMapping("/orders/{id}")
     public String order(@PathVariable String id, HttpServletResponse response, Model model) {
-        Map<String, Object> order = null;
-        try {
-            order = gateway.user().map("/api/orders/" + id);
-        } catch (SessionExpiredException e) {
-            throw e;
-        } catch (ApiException ignored) {
-            response.setStatus(404);
+        Map<String, Object> order = ownedOrder(id, response);
+        boolean verified = true;
+        if (order != null && awaiting(order)) {
+            verified = syncQuietly(id);
+            if (verified) {
+                try { order = gateway.user().map("/api/orders/" + id); }
+                catch (SessionExpiredException e) { throw e; }
+                catch (ApiException e) { verified = false; }
+            }
         }
         Map<String, Object> payment = null;
+        boolean paymentUnavailable = false;
         if (order != null) {
             try {
                 payment = gateway.user().map("/api/payments/order/" + id);
             } catch (SessionExpiredException e) {
                 throw e;
-            } catch (ApiException ignored) {
-                // no payment started yet
+            } catch (ApiException e) {
+                paymentUnavailable = !e.notFound();
             }
         }
         model.addAttribute("order", order);
         model.addAttribute("payment", payment);
+        model.addAttribute("loadFailed", order == null && response.getStatus() == 502);
+        model.addAttribute("paymentUnavailable", paymentUnavailable);
+        model.addAttribute("verificationUnavailable", !verified);
         if (order != null) {
             String status = String.valueOf(order.get("status"));
-            model.addAttribute("payable", "PENDING".equals(status) || "PAYMENT_FAILED".equals(status));
+            model.addAttribute("payable", verified && ("PENDING".equals(status) || "PAYMENT_PENDING".equals(status) || "PAYMENT_FAILED".equals(status)));
             model.addAttribute("stopped", "CANCELLED".equals(status) || "REFUNDED".equals(status));
             model.addAttribute("timeline", Timeline.of(order));
         }
         return "pages/order";
     }
 
+    private Map<String, Object> ownedOrder(String id, HttpServletResponse response) {
+        if (validId(id) == null) { response.setStatus(404); return null; }
+        try { return gateway.user().map("/api/orders/" + id); }
+        catch (SessionExpiredException e) { throw e; }
+        catch (ApiException e) { response.setStatus(e.notFound() ? 404 : 502); return null; }
+    }
+
+    private static boolean awaiting(Map<String, Object> order) {
+        return Set.of("PENDING", "PAYMENT_PENDING", "PAYMENT_FAILED").contains(String.valueOf(order.get("status")));
+    }
+
     @PostMapping("/orders/{id}/pay")
-    public String pay(@PathVariable String id, RedirectAttributes flash) {
+    public String pay(@PathVariable String id, HttpServletRequest request, HttpServletResponse response, RedirectAttributes flash) {
+        Map<String, Object> order = ownedOrder(id, response);
+        if (order == null) return "redirect:/orders";
+        if (PAID.contains(String.valueOf(order.get("status")))) {
+            Toasts.info(flash, "This order is already paid.");
+            return "redirect:/orders/" + id;
+        }
         try {
-            Map<String, Object> checkout = gateway.user().post("/api/payments/preference", Gateway.body("orderId", id));
+            Map<String, Object> checkout = gateway.user().post("/api/payments/preference", Gateway.body("orderId", id,
+                    "returnOrigin", origin(request)));
             return "redirect:" + checkout.get("checkoutUrl");
         } catch (SessionExpiredException e) {
             throw e;
