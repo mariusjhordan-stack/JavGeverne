@@ -19,6 +19,7 @@
   <p th:if="${stopped}" class="border border-gray-200 p-5 mb-8 text-sm text-gray-700"
      th:text="${order.status == 'REFUNDED' ? t['This order was refunded.'] : (order.cancelReason == 'EXPIRED' ? t['This order was cancelled because payment was not completed in time.'] : t['This order was cancelled.'])}"></p>
   <p th:if="${verificationUnavailable}" class="border border-amber-200 bg-amber-50 p-5 mb-8 text-sm text-amber-900" role="status" th:text="${t['We could not reach the payment provider. Please check your order again shortly.']}"></p>
+  <a th:if="${receiptAvailable}" th:href="@{/orders/{id}/receipt(id=${order.id})}" class="inline-block border border-gold text-navy px-5 py-2 mb-8 text-sm uppercase tracking-wider" th:text="${t['View receipt']}"></a>
   <div th:unless="${stopped}" class="mb-10"><ol th:replace="~{fragments :: timeline(${timeline})}"></ol></div>
 
   <div th:if="${payable}" class="border border-amber-200 bg-amber-50 p-5 mb-8 flex flex-wrap items-center justify-between gap-4">

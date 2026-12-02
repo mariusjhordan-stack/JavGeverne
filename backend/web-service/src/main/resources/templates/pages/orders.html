@@ -14,7 +14,8 @@
     <a href="/collection" class="text-gold-dark hover:underline text-sm" th:text="${t['Browse Collection']}"></a>
   </div>
   <div th:if="${!failed && !orders.isEmpty()}" class="space-y-4">
-    <a th:each="order : ${orders}" th:href="@{/orders/{id}(id=${order.id})}" class="block border border-gray-200 hover:border-ink transition-colors p-5" data-testid="order-row">
+    <div th:each="order : ${orders}" class="border border-gray-200 hover:border-ink transition-colors p-5" data-testid="order-row">
+      <a th:href="@{/orders/{id}(id=${order.id})}" class="block">
       <div class="flex items-center justify-between">
         <div>
           <p class="text-sm text-gray-500 mb-1" th:text="|${t['Order']} ${fmt.shortId(order.id)} · ${fmt.date(order.createdAt)}|"></p>
@@ -27,7 +28,10 @@
           <span th:utext="${@icons.svg('chevron-right', 18, 'text-gray-400')}"></span>
         </div>
       </div>
-    </a>
+      </a>
+      <a th:if="${order.status == 'PAID' || order.status == 'PROCESSING' || order.status == 'SHIPPED' || order.status == 'DELIVERED'}"
+         th:href="@{/orders/{id}/receipt(id=${order.id})}" class="inline-block mt-3 text-xs uppercase tracking-wider text-gold-dark underline" th:text="${t['View receipt']}"></a>
+    </div>
   </div>
 </div>
 </th:block>

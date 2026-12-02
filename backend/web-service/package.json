@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node src/main/js/build/gen-icons.mjs && npm run css && npm run js && node src/main/js/build/copy-mediapipe.mjs",
     "css": "tailwindcss -i src/main/css/site.css -o target/classes/static/assets/site.css --minify",
-    "js": "esbuild src/main/js/site.js src/main/js/tryon/watch3d.js src/main/js/tryon/tryon.js src/main/js/google.js src/main/js/advisor.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=target/classes/static/assets/js --entry-names=[name] --chunk-names=chunks/[name]-[hash]",
+    "js": "esbuild src/main/js/site.js src/main/js/receipt.js src/main/js/tryon/watch3d.js src/main/js/tryon/tryon.js src/main/js/google.js src/main/js/advisor.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=target/classes/static/assets/js --entry-names=[name] --chunk-names=chunks/[name]-[hash]",
     "watch:css": "tailwindcss -i src/main/css/site.css -o target/classes/static/assets/site.css --watch"
   },
   "dependencies": {

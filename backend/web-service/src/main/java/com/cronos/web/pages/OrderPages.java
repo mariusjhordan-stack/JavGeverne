@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -179,6 +181,7 @@ public class OrderPages {
         model.addAttribute("verified", verified);
         model.addAttribute("paid", PAID.contains(status));
         model.addAttribute("failed", Set.of("PAYMENT_FAILED", "CANCELLED", "REFUNDED").contains(status));
+        model.addAttribute("receiptAvailable", PAID.contains(status));
         model.addAttribute("nextUrl", done ? null : "/checkout/" + ("success".equals(outcome) ? "success" : "cancel") + "?order=" + id + "&attempt=" + (attempt + 1));
         return "pages/checkout-result";
     }
@@ -229,6 +232,7 @@ public class OrderPages {
         if (order != null) {
             String status = String.valueOf(order.get("status"));
             model.addAttribute("payable", verified && ("PENDING".equals(status) || "PAYMENT_PENDING".equals(status) || "PAYMENT_FAILED".equals(status)));
+            model.addAttribute("receiptAvailable", PAID.contains(status));
             model.addAttribute("stopped", "CANCELLED".equals(status) || "REFUNDED".equals(status));
             model.addAttribute("timeline", Timeline.of(order));
         }
@@ -244,6 +248,51 @@ public class OrderPages {
 
     private static boolean awaiting(Map<String, Object> order) {
         return Set.of("PENDING", "PAYMENT_PENDING", "PAYMENT_FAILED").contains(String.valueOf(order.get("status")));
+    }
+
+    @GetMapping("/orders/{id}/receipt")
+    public String receipt(@PathVariable String id, HttpServletRequest request, HttpServletResponse response,
+                          Model model, RedirectAttributes flash) {
+        Map<String, Object> order = ownedOrder(id, response);
+        if (order == null) {
+            model.addAttribute("order", null);
+            model.addAttribute("loadFailed", response.getStatus() == 502);
+            return "pages/order";
+        }
+        if (!PAID.contains(String.valueOf(order.get("status")))) {
+            Toasts.info(flash, "A receipt is available after payment is confirmed.");
+            return "redirect:/orders/" + id;
+        }
+        Map<String, Object> payment = null;
+        try { payment = gateway.user().map("/api/payments/order/" + id); }
+        catch (SessionExpiredException e) { throw e; }
+        catch (ApiException ignored) { }
+        String rawId = String.valueOf(order.get("id"));
+        model.addAttribute("receiptNumber", "B001-" + rawId.substring(0, Math.min(8, rawId.length())).toUpperCase(Locale.ROOT));
+        model.addAttribute("order", order);
+        model.addAttribute("payment", payment);
+        model.addAttribute("customerName", AuthName.of(request, order));
+        BigDecimal subtotal = com.cronos.web.i18n.Formats.decimal(order.get("subtotal"));
+        BigDecimal tax = com.cronos.web.i18n.Formats.decimal(order.get("tax"));
+        BigDecimal total = com.cronos.web.i18n.Formats.decimal(order.get("total"));
+        model.addAttribute("shipping", total.subtract(subtotal).subtract(tax).max(BigDecimal.ZERO));
+        model.addAttribute("hasTax", tax.signum() > 0);
+        return "pages/receipt";
+    }
+
+    private static final class AuthName {
+        static String of(HttpServletRequest request, Map<String, Object> order) {
+            com.cronos.web.session.Auth auth = com.cronos.web.session.Auth.of(request.getSession(false));
+            String email = order.get("userEmail") == null ? "" : String.valueOf(order.get("userEmail"));
+            if (auth != null && email.equalsIgnoreCase(auth.getEmail())) {
+                String name = ((auth.getFirstName() == null ? "" : auth.getFirstName()) + " "
+                        + (auth.getLastName() == null ? "" : auth.getLastName())).trim();
+                if (!name.isBlank()) return name;
+            }
+            String address = order.get("shippingAddress") == null ? "" : String.valueOf(order.get("shippingAddress"));
+            String recipient = address.split(",", 2)[0].trim();
+            return recipient.isBlank() ? email : recipient;
+        }
     }
 
     @PostMapping("/orders/{id}/pay")
