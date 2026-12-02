@@ -757,5 +757,10 @@
  "Photos you saved from the virtual try-on. Only you can see them.": "Fotos que guardaste desde la prueba virtual. Solo tú puedes verlas.",
  "You have not saved any try-on photos yet. Use “Try it on your wrist” on any watch.": "Todavía no guardaste fotos de la prueba virtual. Usa «Pruébalo en tu muñeca» en cualquier reloj.",
  "Photo of the watch on your wrist": "Foto del reloj en tu muñeca",
- "Delete this photo?": "¿Borrar esta foto?"
+ "Delete this photo?": "¿Borrar esta foto?",
+ "Something went wrong. Please try again.": "Algo salió mal. Inténtalo de nuevo.",
+ "Back to the home page": "Volver a la página de inicio",
+ "This form has expired. Reload the page and try again.": "Este formulario caducó. Recarga la página e inténtalo de nuevo.",
+ "Quantity": "Cantidad",
+ "Apply": "Aplicar"
 }
